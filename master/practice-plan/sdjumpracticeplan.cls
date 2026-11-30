@@ -246,7 +246,8 @@
   \end{coverfields}
   \vfill
   {\fangsong\sdjufont{18}{24}研究生处制\par}
-  \vspace{13mm}
+  % 原件的 Word 分页无法确定单页封面落款位置，保留旧版 733.04bp 的基线。
+  \vspace{\dimexpr13mm-2.04bp\relax}
   \end{titlepage}}
 
 \NewDocumentEnvironment{coverfields}{}{%
