@@ -210,14 +210,21 @@
 \newcommand\PracticeExternalMentor{\sdju@companysupervisor}
 \newcommand\PracticeSchool{\sdju@school}
 \newcommand\PracticeUnit{\sdju@practiceunit}
-\newcommand\PracticePlanPeriod{%
-  \ifx\sdju@practicestart\@empty
-    \ifx\sdju@practiceend\@empty\else\sdju@printpracticeperiod\fi
-  \else\sdju@printpracticeperiod\fi}
-\newcommand\sdju@printpracticeperiod{%
-  \noindent 实践时间：\sdju@practiceplanendpoint\sdju@practicestart 至\sdju@practiceplanendpoint\sdju@practiceend\par}
-\newcommand\sdju@practiceplanendpoint[1]{%
-  \ifx#1\@empty 年\hspace{1em}月\hspace{1em}日\else#1\fi}
+% 附件1的空白实践计划从「1. 实践形式」开始；有日期时才加实践时间。
+% 比较字段的展开值，避免空宏的 long 属性影响判断。
+\ExplSyntaxOn
+\NewDocumentCommand\PracticePlanPeriod{}
+  {
+    \tl_if_blank:eF { \sdju@practicestart \sdju@practiceend }
+      {
+        \noindent 实践时间：
+        \sdju@practiceplanendpoint \sdju@practicestart 至
+        \sdju@practiceplanendpoint \sdju@practiceend \par
+      }
+  }
+\cs_new:Npn \sdju@practiceplanendpoint #1
+  { \tl_if_blank:eTF {#1} { 年\hspace{1em}月\hspace{1em}日 } {#1} }
+\ExplSyntaxOff
 
 \newcommand\makecover{%
   \begin{titlepage}

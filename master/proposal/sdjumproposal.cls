@@ -219,9 +219,9 @@
   \CoverLogo
   \vspace{1mm}
   \CoverTitle{硕士研究生学位论文开题报告}
-  \vspace{29mm}
+  \vspace{29.25mm}
   \begin{coverfields}
-  \CoverField{论 文 题 目}{\sdju@covertitle}
+  \CoverField{论 文 题 目}{\parbox[b]{\linewidth}{\centering\sdju@covertitle}}
   \CoverField{类别（领域）}{\sdju@degreefield}
   \CoverField{研 究 方 向}{\sdju@researchdirection}
   \CoverField{校 内 导 师}{\sdju@supervisor}
@@ -234,18 +234,20 @@
   \end{coverfields}
   \vfill
   {\sdjufont{15}{21}上海电机学院研究生处\par}
-  \vspace{8mm}
+  \vspace{4mm}
   \end{titlepage}}
 
 \NewDocumentEnvironment{coverfields}{}{%
   \par\centering\sdjufont{\sdju@fieldsize}{19}%
-  \begin{tabular}{@{}p{\sdju@labelwidth} >{\centering\arraybackslash}m{\sdju@fieldwidth}@{}}%
+  \begin{tabular}{@{}p{\sdju@labelwidth} >{\centering\arraybackslash}p{\sdju@fieldwidth}@{}}%
 }{\end{tabular}\par}
 \newcommand\sdju@coversize{26}
 \newcommand\sdju@fieldsize{15}
 \newcommand\sdju@labelwidth{44mm}
 \newcommand\sdju@fieldwidth{80mm}
-\newcommand\sdju@fieldheight{25bp}
+% 学校开题报告原件封面：单行字段的基线间距为 35.5 磅。
+% 以单元格内的支柱设置行高，避免 m 列的垂直居中改变整张表的参考点。
+\newcommand\sdju@fieldheight{29.8bp}
 \AtBeginDocument{\sdjufont{12}{19.5}\pagestyle{empty}}
 \RequirePackage[backend=biber,style=gb7714-2005,gbnamefmt=lowercase,
   gbpub=false,gbtype=true,url=true]{biblatex}
