@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{sdjugrading}[2026/12/01 v1.2 SDJU grading forms]
+\ProvidesClass{sdjugrading}[2026/12/01 v1.3 SDJU grading forms]
 % 旧版 Word 附件 18–20 对应 2026 版附件 27–29。
 \LoadClass[UTF8,a4paper,zihao=-4]{ctexart}
 \RequirePackage[hmargin=89.85bp,vmargin=1in]{geometry}
@@ -20,11 +20,23 @@
 \newcommand\major[1]{\renewcommand\sdju@major{#1}}
 \newcommand\scoretotal[1]{\renewcommand\sdju@total{#1}}
 
+% 服务端通过配置文件启用签名角色；本表只有指导教师签名，无日期。
+\newcommand\sdju@signrole[1]{\global\@namedef{sdju@sigon@#1}{}}
+\newcommand\sdju@supervisorsign[1]{%
+  \ifcsname sdju@sigon@supervisor\endcsname
+    \IfFileExists{signatures/supervisor.png}{%
+      \includegraphics[height=8mm,width=30mm,keepaspectratio]{signatures/supervisor.png}%
+    }{#1}%
+  \else #1\fi}
+\InputIfFileExists{sdju-signatures.cfg}{}{}
+
 \ExplSyntaxOn
 % 数字均为 Word 的 twip（1/20 bp）。每种行型均使用自己的列分界。
 \bool_new:N \l__sdju_score_defense_bool
+\bool_new:N \l__sdju_score_advisor_bool
 \cs_new_protected:Npn \sdju_score_advisor: {
   \bool_set_false:N \l__sdju_score_defense_bool
+  \bool_set_true:N \l__sdju_score_advisor_bool
   \def\sdju@firstcols{1442,1546,1080,1440,1275,1841}
   \def\sdju@infocols{1442,7182}
   \def\sdju@scorecols{1442,4426,1440,1316}
@@ -42,6 +54,7 @@
 }
 \cs_new_protected:Npn \sdju_score_reviewer: {
   \sdju_score_advisor:
+  \bool_set_false:N \l__sdju_score_advisor_bool
   \def\sdju@firstcols{1442,1546,1080,1305,1091,2160}
   \def\sdju@scorecols{1442,3931,1410,1841}
   \def\sdju@totalcols{6783,1841}
@@ -51,6 +64,7 @@
 }
 \cs_new_protected:Npn \sdju_score_defense: {
   \sdju_score_advisor:
+  \bool_set_false:N \l__sdju_score_advisor_bool
   \bool_set_true:N \l__sdju_score_defense_bool
   \def\sdju@firstcols{1384,1133,1134,1986,1133,1798}
   \def\sdju@infocols{1384,7184}
@@ -218,7 +232,12 @@
 }
 \NewDocumentCommand \ScoreSignature { m m } {
   \sdju_score_row:nnn {\sdju@signcols} {\sdju@signheight} {
-    \sdju_score_cell:n {#1（签名）} \sdju_score_cell:n {#2}
+    \sdju_score_cell:n {#1（签名）}
+    \sdju_score_cell:n {
+      \bool_if:NTF \l__sdju_score_advisor_bool {
+        \str_if_eq:nnTF {#1} {指导教师} {\sdju@supervisorsign{#2}} {#2}
+      } {#2}
+    }
   } \\ \hline
 }
 \cs_new_protected:Npn \sdju_score_sign_line:nnn #1#2#3 {
