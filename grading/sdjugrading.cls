@@ -17,12 +17,9 @@
 \newcommand\studentid[1]{\renewcommand\sdju@id{#1}}
 \newcommand\major[1]{\renewcommand\sdju@major{#1}}
 \newcommand\scoretotal[1]{\renewcommand\sdju@total{#1}}
+% 可选参数是学校汇编中的附件号，只作记录、不印出：与其他表单一致，表上不印附件号（用户 2026-12-01）。
 \newcommand\ScoreHeader[2][]{%
-  \ifx\relax#1\relax
-    \vspace*{13mm}%
-  \else
-    附件#1\par\bigskip
-  \fi
+  \vspace*{13mm}%
   {\centering\heiti\zihao{3} 上海电机学院本科生毕业设计（论文）#2\par}%
   \smallskip
 }
