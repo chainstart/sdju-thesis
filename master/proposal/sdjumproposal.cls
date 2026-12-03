@@ -179,6 +179,9 @@
 \newcommand\sdju@cellbox[2]{% #1 宽度，#2 内容
   \vbox{\hsize=#1\linewidth=\hsize\columnwidth=\hsize
     \sdju@formfont\sdju@signlinefalse
+    % 单元格比版心窄，不能断开的西文长词（如 SWE-agent[12]）可能顶出栏框：
+    % 允许个别行适当放宽字距后再断行，只作用于原本排不下的段落。
+    \emergencystretch=3em
     \prevdepth=\dimexpr\baselineskip-\sdju@firstbase\relax
     #2\par
     \ifdim\prevdepth>-1000pt
