@@ -36,20 +36,24 @@
 \end{promisepage}
 
 % 第一至第六部分在原件中是一张跨页的大表：各栏目依次相接，跨页时自动续排，不要手动分页。
+% 工作进度安排的内容在原件中是一个单元格：每个阶段写一行（行末只写 \\，不加 \hline），
+% 末行固定为 \ScheduleEnd\\\hline。
 \pagenumbering{arabic}
 \pagestyle{proposalbody}
 \FormHeading{一、课题选题背景及意义}
 \begin{formbox}{79mm}[课题选题背景及意义]
 \noindent\textbf{1.1 课题来源}\par
 课题来自虚构的校企联合实践项目。
-\par\noindent\textbf{1.2 选题背景及意义}\par
+
+\noindent\textbf{1.2 选题背景及意义}\par
 使用台架模拟工况验证实验记录的可复现性。
 \end{formbox}
 \FormHeading{二、国内外研究现状（文献综述）}
 \begin{formbox}{91mm}[国内外研究现状]
 \noindent\textbf{2.1 国内研究}\par
 示例研究关注按批次组织模拟数据\supercite{local-cn}。
-\par\noindent\textbf{2.2 国外研究}\par
+
+\noindent\textbf{2.2 国外研究}\par
 示例研究关注由工况差异引起的基线偏移\supercite{local-en}。
 \end{formbox}
 \FormHeading{三、课题主要研究内容}
@@ -60,25 +64,31 @@
 \begin{formbox}{50mm}[实施方案]
 \noindent\textbf{4.1 实施方案}\par
 固定采样流程，分批次进行对照实验。
-\par\noindent\textbf{4.2 关键技术}\par
+
+\noindent\textbf{4.2 关键技术}\par
 按工况归一化，并保存参数、测试配置与样本索引。
 \end{formbox}
 \begin{formbox}{50mm}[实施方案]
 \noindent\textbf{4.3 研究过程中可能遇到的问题和解决措施}\par
 工况标签可能不一致。通过双人复核实验记录修正。
-\par\noindent\textbf{4.4 创新和预期成果}\par
+
+\noindent\textbf{4.4 创新和预期成果}\par
 给出可重复执行的模拟数据核验流程。
 \end{formbox}
 \FormHeading{五、工作进度安排（包括文献阅读、方案设计与实现、计算与实验、论文撰写等）}
 \begin{longtable}{|L{40.7mm}|L{111.7mm}|}
 \hline
-\textbf{起止日期} & \multicolumn{1}{c|}{\textbf{课\ 题\ 阶\ 段\ 工\ 作\ 进\ 度}} \\\hline
+\textbf{起止日期}\FormRow{25bp} & \multicolumn{1}{c|}{\textbf{课\ 题\ 阶\ 段\ 工\ 作\ 进\ 度}} \\\hline
 \endfirsthead
 \hline
+\endfoot
+\endlastfoot
+\hline
 \endhead
-2026年11月至2027年2月 & 文献阅读与方案设计 \RowHeight{12mm}\\\hline
-2027年3月至2027年12月 & 建立模拟台架并开展计算与实验 \RowHeight{12mm}\\\hline
-2028年1月至2028年6月 & 整理记录、撰写论文 \RowHeight{12mm}\\\hline
+2026.11—2027.02 & 文献阅读与方案设计 \RowHeight{9mm}\\
+2027.03—2027.12 & 建立模拟台架并开展计算与实验 \RowHeight{9mm}\\
+2028.01—2028.06 & 整理记录、撰写论文 \RowHeight{9mm}\\
+\ScheduleEnd\\\hline
 \end{longtable}
 \FormHeading{六、参考文献（要求30篇以上，其中至少15篇外文文献，近5年文献不少于15篇）}
 \begin{formbox}{82mm}[参考文献]
@@ -113,7 +123,7 @@
 \noindent 考核组对开题报告的意见（包括选题意义、设计方案、关键技术、工作量、工作进度安排、参考文献等扼要记录）：\par
 测试方案可实施，建议提前明确工况切换的记录要求。
 \end{formbox}
-\begin{longtable}{|M{15.7mm}|M{24.6mm}|M{19.5mm}|M{59.9mm}|M{32.7mm}|}
+\begin{longtable}{|M{15.9mm}|M{24.8mm}|M{19.6mm}|M{60.4mm}|M{33.0mm}|}
 \hline
 \multicolumn{5}{|c|}{\sdjufont{14}{19.5}开题考核组成员}\\\hline
  & 姓名 & 职称 & 单位 & 签字 \RowHeight{10mm}\\\hline

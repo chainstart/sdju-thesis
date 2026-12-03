@@ -54,10 +54,18 @@
 \newlength\sdju@firstbase   \setlength\sdju@firstbase{15bp}
 \newlength\sdju@signindent  \setlength\sdju@signindent{\sdju@tw{2100}}
 \newlength\sdju@dateindent  \setlength\sdju@dateindent{\sdju@tw{4200}}
-\newlength\sdju@overhang
 \setlength\arrayrulewidth{.5bp}
-\AtBeginDocument{\setlength\sdju@overhang{\dimexpr(\FormTableWidth-\textwidth)/2\relax}}
 \newcommand\sdju@formfont{\kaishu\sdjufont{12}{19.5}}
+% 三张表在原件中的宽度：正文 8640 twips，开题意见 8658 twips，评议表 8715 twips。
+% 评议表前原件有一个空段落（一个 15.6 磅网格行），表格比页顶低约 5.5 mm。
+\newlength\sdju@defaultwidth \setlength\sdju@defaultwidth{\sdju@tw{8640}}
+\@namedef{sdju@width@七、开题意见}{\sdju@tw{8658}}
+\@namedef{sdju@width@八、学位论文开题报告评议表}{\sdju@tw{8715}}
+\@namedef{sdju@pretop@八、学位论文开题报告评议表}{15.6bp}
+% 进度表的内容单元格：原件最小行高 4138 twips，各阶段之间不画横线。
+\newlength\sdju@schedulemin \setlength\sdju@schedulemin{\sdju@tw{4138}}
+% 考核组成员表的标题行：测得约 6 mm。表格默认最小行高取此值，其余行由 \RowHeight、\FormRow 给出。
+\newlength\sdju@tablerowmin \setlength\sdju@tablerowmin{6mm}
 
 % 栏目名对应的原件行高。这些栏目在原件中各占一整行、不跨页，排版时整栏放在同一页。
 \newcommand\sdju@setrow[2]{\@namedef{sdju@row@#1}{#2}}
@@ -70,13 +78,41 @@
 % 学院审核意见的提示语加粗。
 \@namedef{sdju@first@考核组对开题报告的意见}{\sdju@firstrow}
 \@namedef{sdju@first@学院审核意见}{\sdju@firstbold}
+\ExplSyntaxOn
+\tl_new:N \l__sdju_body_tl
+\cs_new_protected:Npn \sdju@filterbody #1#2
+  {
+    \tl_set:Nn \l__sdju_body_tl {#2}
+    \cs_if_exist_use:cT { sdju@filter@#1 } { }
+    \tl_set_eq:NN \sdju@filtered \l__sdju_body_tl
+  }
+\cs_new:Npn \sdju@filtered { }
+\cs_new_protected:cpn { sdju@filter@开题考核组意见 }
+  {
+    \tl_replace_once:Nnn \l__sdju_body_tl { 专家人数： }
+      { 专家\hspace{.5em}人\hspace{.5em}数\hspace{.5em}： }
+    \tl_replace_once:Nnn \l__sdju_body_tl { 审查结果： }
+      { 审\hspace{.5em}查\hspace{.5em}结\hspace{.5em}果\hspace{.5em}： }
+    \tl_replace_once:Nnn \l__sdju_body_tl { 考核组组长签名： }
+      { \hspace*{2em}考核组组长签名： }
+  }
+\ExplSyntaxOff
 
 \newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
 % 按原件单元格宽度（含左右边距、框线）给出的列：M 居中，L 居左，均垂直居中。
 \newcolumntype{M}[1]{>{\centering\arraybackslash}m{\dimexpr#1-2\tabcolsep-\arrayrulewidth\relax}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}m{\dimexpr#1-2\tabcolsep-\arrayrulewidth\relax}}
 % 行高为 #1，文字在行内垂直居中。
-\NewDocumentCommand\RowHeight{m}{\rule[\dimexpr.38em-.5\dimexpr#1\relax\relax]{0pt}{#1}}
+\newdimen\sdju@rowsum
+\NewDocumentCommand\RowHeight{m}{\rule[\dimexpr.38em-.5\dimexpr#1\relax\relax]{0pt}{#1}%
+  \global\advance\sdju@rowsum by \dimexpr#1\relax}
+\NewDocumentCommand\FormRow{m}{\rule[\dimexpr.38em-.5\dimexpr#1\relax\relax]{0pt}{#1}}
+% 进度表末行（写作 \ScheduleEnd\\\hline）：原件进度表的内容是一个单元格，各阶段之间不画横线；
+% 这一行不加表格的默认行高，只把各阶段行高之和补足到原件的最小行高。须在行首展开，故用 \def。
+\def\ScheduleEnd{\noalign{\global\setbox\@arstrutbox\hbox{}}\sdju@schedpad&}
+\newcommand\sdju@schedpad{%
+  \ifdim\sdju@rowsum<\sdju@schedulemin
+    \rule{0pt}{\dimexpr\sdju@schedulemin-\sdju@rowsum\relax}\fi}
 \NewDocumentCommand\VerticalLabel{m}{%
   \vbox{\hsize=\dimexpr\sdju@labelcolumn-\arrayrulewidth\relax
     \sdju@formfont\bfseries\centering\let\\\par\noindent#1\par}}
@@ -118,7 +154,7 @@
   \ifsdju@pending\ifvmode\ifinner\else
     \global\sdju@pendingfalse
     \nointerlineskip
-    \moveleft\sdju@overhang\vbox{\hrule width\FormTableWidth height\arrayrulewidth}%
+    \moveleft\dimexpr(\FormTableWidth-\textwidth)/2\relax\vbox{\hrule width\FormTableWidth height\arrayrulewidth}%
     \nointerlineskip\kern-\arrayrulewidth
   \fi\fi\fi}
 \newcommand\sdju@getavailable{%
@@ -128,7 +164,7 @@
 % 画一片：#1 是否画上框线，#2 是否画下框线（1/0），#3 片内高度；内容取自 \sdju@piece。
 \newcommand\sdju@drawpiece[3]{%
   \nointerlineskip
-  \moveleft\sdju@overhang\vbox{%
+  \moveleft\dimexpr(\FormTableWidth-\textwidth)/2\relax\vbox{%
     \ifnum#1=1 \hrule height\arrayrulewidth\fi
     \hbox to\FormTableWidth{\vrule width\arrayrulewidth
       \ifx\sdju@vlabel\@empty\else
@@ -158,6 +194,12 @@
 
 \NewDocumentCommand\FormHeading{m}{%
   \par
+  \sdju@flush
+  \ifcsname sdju@width@#1\endcsname
+    \global\FormTableWidth=\csname sdju@width@#1\endcsname\relax
+  \else\global\FormTableWidth=\sdju@defaultwidth\fi
+  \ifcsname sdju@pretop@#1\endcsname
+    \ifdim\pagetotal=\z@\vspace*{\dimexpr\csname sdju@pretop@#1\endcsname-\topskip\relax}\fi\fi
   \setbox\sdju@body=\sdju@cellbox{\dimexpr\FormTableWidth-2\sdju@cellpad-2\arrayrulewidth\relax}
     {\bfseries\noindent#1}%
   \sdju@total=\dimexpr\ht\sdju@body+\dp\sdju@body\relax
@@ -189,12 +231,13 @@
     \ifdim\sdju@total<\dimexpr\ht\sdju@piece+\dp\sdju@piece+4bp\relax
       \sdju@total=\dimexpr\ht\sdju@piece+\dp\sdju@piece+4bp\relax\fi
   \fi
+  \sdju@filterbody{#2}{#4}%
   \ifcsname sdju@first@#2\endcsname
-    \sdju@splitfirst#4\par\sdju@nil
+    \expandafter\sdju@splitfirst\sdju@filtered\par\sdju@nil
     \setbox\sdju@body=\sdju@cellbox{\sdju@cellwidth}%
       {\csname sdju@first@#2\endcsname\sdju@rest}%
   \else
-    \setbox\sdju@body=\sdju@cellbox{\sdju@cellwidth}{#4}%
+    \setbox\sdju@body=\sdju@cellbox{\sdju@cellwidth}{\sdju@filtered}%
   \fi
   \ifdim\sdju@total<\dimexpr\ht\sdju@body+\dp\sdju@body\relax
     \sdju@total=\dimexpr\ht\sdju@body+\dp\sdju@body\relax\fi
@@ -236,7 +279,8 @@
   \setlength\tabcolsep{\sdju@cellpad}%
   \setlength\LTleft{0pt plus 1fill minus 1fill}\setlength\LTright{\LTleft}%
   \sdju@formfont\sdju@signlinefalse
-  \edef\arraystretch{\fpeval{\sdju@rowmin/\baselineskip}}}
+  \global\sdju@rowsum=\z@
+  \edef\arraystretch{\fpeval{\sdju@tablerowmin/\baselineskip}}}
 \AddToHook{env/longtable/after}{\nointerlineskip\kern-\arrayrulewidth}
 \ExplSyntaxOn
 \seq_new:N \l__sdju_ws_seq
@@ -308,8 +352,12 @@
   \vbox to\sdju@titlebase{\vss\hbox to\linewidth{\hss\heiti\sdjufont{\sdju@coversize}{32}#1\hss}}%
   \par}
 % 原件封面栏名：楷体小三号，在 2520 twips 宽的单元格中分散对齐。
-\NewDocumentCommand\CoverField{mm}{%
-  \rule{0pt}{\sdju@fieldheight}\hbox to\linewidth{\sdju@distribute{#1}} & #2\\\cline{2-2}}
+% #1 填写内容的首行缩进（twips）。原件填写处右缩进 -884 twips，文字可伸出填写线；
+% 换行后从单元格左端起排，多行时末行落在填写线上。
+\NewDocumentCommand\CoverField{O{1050}mm}{%
+  \rule{0pt}{\sdju@fieldheight}\hbox to\linewidth{\sdju@distribute{#2}} &
+  \hspace*{\sdju@tw{108}}\rlap{\parbox[b]{\dimexpr\linewidth+\sdju@tw{\numexpr884-108\relax}\relax}{%
+    \raggedright\hspace*{\sdju@tw{#1}}#3}}\\\cline{2-2}}
 \ExplSyntaxOn
 % 分散对齐：逐字之间加等宽的弹性空白。
 \cs_new_protected:Npn \sdju@distribute #1
@@ -342,9 +390,14 @@
 \newcommand\sdju@proposaldatesrc{}
 \newcommand\proposaldate[1]{\renewcommand\sdju@proposaldatesrc{#1}}
 \newcommand\sdju@proposaldate{%
-  \ifx\sdju@proposaldatesrc\@empty 年\hspace{1em}月\hspace{1em}日\else\sdju@proposaldatesrc\fi}
+  \ifx\sdju@proposaldatesrc\@empty\hspace*{3em}年\hspace{2em}月\hspace{2em}日\else\sdju@proposaldatesrc\fi}
 
-\newcommand\sdju@covertitle{\TitleText{\@title}}
+% 封面题目：楷体，靠左，首行缩进 300 twips；按词界换行（见 \TitleText）。
+\newcommand\sdju@covertitle{%
+  \sdju@wordsplit{\@title}{\dimexpr\linewidth-\sdju@tw{300}\relax}{\linewidth}%
+  \sdju@ifws{\setbox\z@\hbox{\@title}%
+    \ifdim\wd\z@>\dimexpr\linewidth-\sdju@tw{300}\relax\sdju@wsA\\\sdju@wsB\else\@title\fi}%
+    {\@title}}
 \newcommand\sdju@companymentor{%
   \sdju@companysupervisor
   \ifx\sdju@companysupervisorunit\@empty\else
@@ -360,16 +413,16 @@
   \CoverTitle{硕士研究生学位论文开题报告}
   \vspace{\sdju@fieldskip}
   \begin{coverfields}
-  \CoverField{论文题目}{\parbox[b]{\linewidth}{\centering\sdju@covertitle}}
-  \CoverField{类别（领域）}{\sdju@degreefield}
-  \CoverField{研究方向}{\sdju@researchdirection}
+  \CoverField[300]{论文题目}{\sdju@covertitle}
+  \CoverField[600]{类别（领域）}{\sdju@degreefield}
+  \CoverField[600]{研究方向}{\sdju@researchdirection}
   \CoverField{校内导师}{\sdju@supervisor}
   \CoverField{企业导师及单位}{\sdju@companymentor}
   \CoverField{学号}{\sdju@studentid}
   \CoverField{姓名}{\@author}
   \CoverField{学院}{\sdju@school}
   \CoverField{论文起止年限}{\sdju@thesisperiod}
-  \CoverField{申请开题日期}{\sdju@proposaldate}
+  \CoverField[0]{申请开题日期}{\sdju@proposaldate}
   \end{coverfields}
   \vfill
   {\songti\bfseries\sdjufont{14}{21}上海电机学院研究生处\par}
@@ -377,11 +430,12 @@
   \end{titlepage}}
 
 % 原件封面栏目表：距左页边距 828 twips，栏名单元格 2520 twips（左右边距各 108 twips），
-% 填写处 4557 twips，下边框即填写线。
+% 填写处 4557 twips，下边框即填写线。填写内容楷体小三、靠左，首行缩进按原件各行
+% （题目 300，类别、研究方向 600，日期 0，其余 1050 twips）。
 \NewDocumentEnvironment{coverfields}{}{%
   \par\raggedright\kaishu\sdjufont{\sdju@fieldsize}{19}%
   \noindent\hspace*{\sdju@tw{828}}%
-  \begin{tabular}{@{}p{\sdju@tw{2304}}@{\hspace{\sdju@tw{108}}}>{\centering\arraybackslash}p{\sdju@tw{4557}}@{}}%
+  \begin{tabular}{@{}p{\sdju@tw{2304}}@{\hspace{\sdju@tw{108}}}>{\raggedright\arraybackslash}p{\sdju@tw{4557}}@{}}%
 }{\end{tabular}\par}
 \newcommand\sdju@coversize{26}
 \newcommand\sdju@fieldsize{15}
