@@ -37,81 +37,207 @@
   \fi\fi}
 \setlength\LTpre{0pt}
 \setlength\LTpost{0pt}
-\newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
-\NewDocumentCommand\FormHeading{m}{%
-  \sdju@needspace{3\baselineskip}\par\medskip\noindent
-  {\heiti\sdjufont{14}{21}#1\par}\smallskip}
-\NewDocumentCommand\RowHeight{m}{\rule[-.22\dimexpr#1\relax]{0pt}{#1}}
-\NewDocumentCommand\VerticalLabel{m}{%
-  \shortstack{#1}}
-\NewDocumentCommand\FormCheckBox{}{\ensuremath{\square}}
 
-% 将可分页正文拆成带边框的片段。末尾签字可用 minipage 保持同页。
+% ------------------------------------------------------------------
+% 表格的统一格式参数，取自学校 Word 原件（1 twip = 1/20 磅）。
+%   正文（一至六）、开题意见（七）、评议表（八）各是一张 8640 twips 宽的表，居中排在
+%   3.175 cm 页边距的版心上，两侧各伸出约 3 mm；单元格左右边距 108 twips，上下边距 0；
+%   框线 0.5 磅；开题意见左侧栏名列 679 twips；两位导师意见栏、考核组意见栏的最小行高约
+%   4835 twips；栏目标题行最小 25 磅；单元格内文字楷体小四号（填写事项：行距 1.25 倍）。
+%   签字处：“签字：”“负责人：”距单元格文字左端 2100 twips，“日期：”4200 twips。
+\newcommand\sdju@tw[1]{\dimexpr#1bp/20\relax}
+\newlength\FormTableWidth   \setlength\FormTableWidth{\sdju@tw{8640}}
+\newlength\sdju@cellpad     \setlength\sdju@cellpad{\sdju@tw{108}}
+\newlength\sdju@labelcolumn \setlength\sdju@labelcolumn{\sdju@tw{679}}
+\newlength\sdju@rowmin      \setlength\sdju@rowmin{25bp}
+\newlength\sdju@opinionrow  \setlength\sdju@opinionrow{\sdju@tw{4835}}
+\newlength\sdju@firstbase   \setlength\sdju@firstbase{15bp}
+\newlength\sdju@signindent  \setlength\sdju@signindent{\sdju@tw{2100}}
+\newlength\sdju@dateindent  \setlength\sdju@dateindent{\sdju@tw{4200}}
+\newlength\sdju@overhang
+\setlength\arrayrulewidth{.5bp}
+\AtBeginDocument{\setlength\sdju@overhang{\dimexpr(\FormTableWidth-\textwidth)/2\relax}}
+\newcommand\sdju@formfont{\kaishu\sdjufont{12}{19.5}}
+
+% 栏目名对应的原件行高。这些栏目在原件中各占一整行、不跨页，排版时整栏放在同一页。
+\newcommand\sdju@setrow[2]{\@namedef{sdju@row@#1}{#2}}
+\sdju@setrow{校内导师意见}{\sdju@opinionrow}
+\sdju@setrow{企业导师意见}{\sdju@opinionrow}
+\sdju@setrow{开题考核组意见}{0pt}
+\sdju@setrow{考核组对开题报告的意见}{\dimexpr\sdju@opinionrow+\sdju@rowmin\relax}
+\sdju@setrow{学院审核意见}{0pt}
+% 原件中栏目首段的特殊排法：评议表的“报告时间及地点”单独成一行（下有框线），
+% 学院审核意见的提示语加粗。
+\@namedef{sdju@first@考核组对开题报告的意见}{\sdju@firstrow}
+\@namedef{sdju@first@学院审核意见}{\sdju@firstbold}
+
+\newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
+% 按原件单元格宽度（含左右边距、框线）给出的列：M 居中，L 居左，均垂直居中。
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{\dimexpr#1-2\tabcolsep-\arrayrulewidth\relax}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}m{\dimexpr#1-2\tabcolsep-\arrayrulewidth\relax}}
+% 行高为 #1，文字在行内垂直居中。
+\NewDocumentCommand\RowHeight{m}{\rule[\dimexpr.38em-.5\dimexpr#1\relax\relax]{0pt}{#1}}
+\NewDocumentCommand\VerticalLabel{m}{%
+  \vbox{\hsize=\dimexpr\sdju@labelcolumn-\arrayrulewidth\relax
+    \sdju@formfont\bfseries\centering\let\\\par\noindent#1\par}}
+\NewDocumentCommand\FormCheckBox{}{\ensuremath{\square}}
+% 单元格内的横线：把上一段与下一段分成原件中的两行。
+\NewDocumentCommand\FormRule{}{\par
+  \kern\dimexpr\baselineskip-\sdju@firstbase-\prevdepth\relax
+  \nointerlineskip\hbox to\linewidth{\kern-\sdju@cellpad
+    \vrule width\dimexpr\linewidth+2\sdju@cellpad\relax height\arrayrulewidth\hss}%
+  \prevdepth=\dimexpr\baselineskip-\sdju@firstbase\relax}
+% 签字两行：#1 “签字：…”或“负责人：…”，#2 “日期：…”，按原件位置缩进。
+\NewDocumentCommand\FormSignature{mm}{\par
+  {\raggedright\parindent\z@
+   \noindent\hspace*{\sdju@signindent}#1\par
+   \noindent\hspace*{\sdju@dateindent}#2\par}}
+% 同一行中把日期排到原件的日期位置。
+\NewDocumentCommand\FormDate{m}{%
+  \hfill\makebox[\dimexpr\linewidth-\sdju@dateindent\relax][l]{#1}}
+
+% ------------------------------------------------------------------
+% 表格行的排法。每个栏目（\FormHeading 标题行、formbox 内容行）排成一个整宽的框，
+% 上下相邻的框共用一条框线；内容行跨页时在页底封口、下页顶部重画上框线，不重复栏目标题，
+% 与 Word 跨页表格一致。同名的相邻 formbox（如实施方案的两部分）属于原件的同一单元格，
+% 中间不画横线。
 \newbox\sdju@body
 \newbox\sdju@piece
 \newdimen\sdju@available
-\newdimen\sdju@labelcolumn
-\newdimen\sdju@pieceheight
-\newdimen\sdju@padding
-\sdju@padding=6bp
+\newdimen\sdju@total
+\newdimen\sdju@cellwidth
+\newif\ifsdju@pending   % 上一内容行末片尚未画底线
+\newif\ifsdju@keep      % 本栏整栏排在一页
+\newif\ifsdju@join      % 本栏接续上一同名栏目
+\newif\ifsdju@signline  % \Signature 是否画签字线（表格内不画）
+\sdju@signlinetrue
+\def\sdju@lastlabel{}
+\def\sdju@vlabel{}
+% 给上一内容行补画底线；随后的框线与之重合。
+\newcommand\sdju@flush{%
+  \ifsdju@pending\ifvmode\ifinner\else
+    \global\sdju@pendingfalse
+    \nointerlineskip
+    \moveleft\sdju@overhang\vbox{\hrule width\FormTableWidth height\arrayrulewidth}%
+    \nointerlineskip\kern-\arrayrulewidth
+  \fi\fi\fi}
 \newcommand\sdju@getavailable{%
   \ifdim\pagegoal=\maxdimen \sdju@available=\textheight
   \else \sdju@available=\dimexpr\pagegoal-\pagetotal\relax\fi
-  \advance\sdju@available by -\dimexpr2\sdju@padding+2\arrayrulewidth+\topskip\relax}
-\newcommand\sdju@framepiece{%
+  \advance\sdju@available by -2\arrayrulewidth}
+% 画一片：#1 是否画上框线，#2 是否画下框线（1/0），#3 片内高度；内容取自 \sdju@piece。
+\newcommand\sdju@drawpiece[3]{%
   \nointerlineskip
-  \sdju@pieceheight=\dimexpr\ht\sdju@piece+\dp\sdju@piece+2\sdju@padding\relax
-  \hbox{\vrule\vbox{\hrule
-    \kern\sdju@padding
-    \hbox{%
-      \ifdim\sdju@labelcolumn>0pt
-        \vbox to\sdju@pieceheight{\vfil
-          \hbox to\sdju@labelcolumn{\hfil\VerticalLabel{\sdju@verticallabel}\hfil}\vfil}%
+  \moveleft\sdju@overhang\vbox{%
+    \ifnum#1=1 \hrule height\arrayrulewidth\fi
+    \hbox to\FormTableWidth{\vrule width\arrayrulewidth
+      \ifx\sdju@vlabel\@empty\else
+        \vbox to#3{\vss\VerticalLabel{\sdju@vlabel}\vss}%
         \vrule width\arrayrulewidth
       \fi
-      \vbox{\kern\sdju@padding
-        \hbox{\kern\sdju@padding\box\sdju@piece\kern\sdju@padding}%
-        \kern\sdju@padding}}%
-    \hrule}\vrule}%
-  \par\nointerlineskip\kern-\arrayrulewidth}
-\NewDocumentEnvironment{formbox}{m O{} O{}}{%
-  \par\sdju@needspace{\dimexpr\baselineskip*4\relax}%
-  \def\sdju@minimum{#1}\def\sdju@continuation{#2}%
-  \def\sdju@verticallabel{#3}%
-  \ifx\sdju@verticallabel\@empty\sdju@labelcolumn=0pt
-  \else\sdju@labelcolumn=11mm\fi
-  \setbox\sdju@body=\vbox\bgroup
-    \hsize=\dimexpr\linewidth-2\sdju@padding-2\arrayrulewidth\relax
-    \ifdim\sdju@labelcolumn>0pt
-      \advance\hsize by -\dimexpr\sdju@labelcolumn+\arrayrulewidth\relax
-    \fi
-    \linewidth=\hsize\columnwidth=\hsize
-}{%
-  \par\egroup
+      \kern\sdju@cellpad\vbox to#3{\box\sdju@piece\vss}\hfil\kern\sdju@cellpad
+      \vrule width\arrayrulewidth}%
+    \ifnum#2=1 \hrule height\arrayrulewidth\fi}%
+  \ifnum#2=1 \nointerlineskip\kern-\arrayrulewidth\fi}
+% 单元格内容：首行基线距上框线 \sdju@firstbase，末行下方留出与首行对称的空白。
+\newcommand\sdju@cellbox[2]{% #1 宽度，#2 内容
+  \vbox{\hsize=#1\linewidth=\hsize\columnwidth=\hsize
+    \sdju@formfont\sdju@signlinefalse
+    \prevdepth=\dimexpr\baselineskip-\sdju@firstbase\relax
+    #2\par
+    \ifdim\prevdepth>-1000pt
+      \kern\dimexpr\baselineskip-\sdju@firstbase-\prevdepth\relax
+    \else\kern\dimexpr\baselineskip-\sdju@firstbase\relax\fi}}
+\newcommand\sdju@firstrow{%
+  \prevdepth=\dimexpr\baselineskip-\sdju@firstbase-(\sdju@rowmin-\baselineskip)/2\relax
+  \sdju@firstpar\par
+  \kern\dimexpr(\sdju@rowmin-\baselineskip)/2\relax
+  \FormRule}
+\newcommand\sdju@firstbold{{\bfseries\sdju@firstpar\par}}
+\long\def\sdju@splitfirst#1\par#2\sdju@nil{\def\sdju@firstpar{#1}\def\sdju@rest{#2}}
+
+\NewDocumentCommand\FormHeading{m}{%
+  \par
+  \setbox\sdju@body=\sdju@cellbox{\dimexpr\FormTableWidth-2\sdju@cellpad-2\arrayrulewidth\relax}
+    {\bfseries\noindent#1}%
+  \sdju@total=\dimexpr\ht\sdju@body+\dp\sdju@body\relax
+  \ifdim\sdju@total<\sdju@rowmin \sdju@total=\sdju@rowmin\fi
+  \sdju@flush
+  \sdju@needspace{\dimexpr\sdju@total+3\baselineskip+2\arrayrulewidth\relax}%
+  \setbox\sdju@piece=\vbox to\sdju@total{\vss\unvbox\sdju@body\vss}%
+  \begingroup\let\sdju@vlabel\@empty\sdju@drawpiece{1}{1}{\sdju@total}\endgroup
+  \nobreak
+  \global\sdju@pendingfalse\gdef\sdju@lastlabel{}}
+
+% formbox{最小高度}[栏目名][竖排栏名]：栏目名用于识别原件的行高和同一单元格的接续，不再印出。
+\NewDocumentEnvironment{formbox}{m O{} O{} +b}{%
+  \par
+  \def\sdju@label{#2}\def\sdju@vlabel{#3}%
+  \sdju@keepfalse \sdju@joinfalse
+  \sdju@total=#1\relax
+  \ifcsname sdju@row@#2\endcsname
+    \sdju@keeptrue
+    \ifdim\sdju@total<\csname sdju@row@#2\endcsname \sdju@total=\csname sdju@row@#2\endcsname\fi
+  \fi
+  \ifx\sdju@vlabel\@empty\else\sdju@keeptrue\fi
+  \ifsdju@pending\ifx\sdju@vlabel\@empty\ifx\sdju@label\@empty\else
+    \ifx\sdju@label\sdju@lastlabel \sdju@jointrue\fi\fi\fi\fi
+  \sdju@cellwidth=\dimexpr\FormTableWidth-2\sdju@cellpad-2\arrayrulewidth\relax
+  \ifx\sdju@vlabel\@empty\else
+    \advance\sdju@cellwidth by -\sdju@labelcolumn
+    \setbox\sdju@piece=\VerticalLabel{\sdju@vlabel}%
+    \ifdim\sdju@total<\dimexpr\ht\sdju@piece+\dp\sdju@piece+4bp\relax
+      \sdju@total=\dimexpr\ht\sdju@piece+\dp\sdju@piece+4bp\relax\fi
+  \fi
+  \ifcsname sdju@first@#2\endcsname
+    \sdju@splitfirst#4\par\sdju@nil
+    \setbox\sdju@body=\sdju@cellbox{\sdju@cellwidth}%
+      {\csname sdju@first@#2\endcsname\sdju@rest}%
+  \else
+    \setbox\sdju@body=\sdju@cellbox{\sdju@cellwidth}{#4}%
+  \fi
+  \ifdim\sdju@total<\dimexpr\ht\sdju@body+\dp\sdju@body\relax
+    \sdju@total=\dimexpr\ht\sdju@body+\dp\sdju@body\relax\fi
+  % 换页：接续的栏目至少要放下两行；整栏排的栏目放不下时整栏移到下页；其余栏目至少放下两行。
   \sdju@getavailable
-  \ifdim\sdju@minimum>\sdju@available
-    \ifdim\sdju@minimum<.96\textheight
-      \newpage\sdju@getavailable
-    \fi
+  \ifsdju@keep
+    \ifdim\sdju@total>\sdju@available\ifdim\sdju@total<\textheight
+      \sdju@flush\newpage\sdju@joinfalse\sdju@getavailable\fi\fi
+  \else
+    \ifdim\sdju@available<\dimexpr2\baselineskip+2\sdju@cellpad\relax
+      \sdju@flush\newpage\sdju@joinfalse\sdju@getavailable\fi
   \fi
-  \ifdim\dimexpr\ht\sdju@body+\dp\sdju@body\relax<\sdju@minimum
-    \setbox\sdju@body=\vbox to\sdju@minimum{\unvbox\sdju@body\vfil}%
-  \fi
-  \splittopskip=\topskip\splitmaxdepth=\maxdepth\vbadness=10000
+  \ifsdju@join\global\sdju@pendingfalse\else\sdju@flush\fi
+  \splittopskip=\sdju@firstbase\splitmaxdepth=\maxdepth\vbadness=10000
   \loop\ifdim\dimexpr\ht\sdju@body+\dp\sdju@body\relax>\sdju@available
-    \setbox\sdju@piece=\vsplit\sdju@body to\sdju@available
-    \sdju@framepiece
-    \ifvoid\sdju@body\else
-      \newpage
-      \ifx\sdju@continuation\@empty\else\FormHeading{\sdju@continuation{}（续）}\fi
-      \sdju@getavailable
-    \fi
+    \setbox\sdju@piece=\vsplit\sdju@body to\dimexpr\sdju@available-4.5bp\relax
+    \ifsdju@join\sdju@drawpiece{0}{1}{\sdju@available}\else
+      \sdju@drawpiece{1}{1}{\sdju@available}\fi
+    \sdju@joinfalse
+    \newpage\sdju@getavailable
+    \sdju@total=\dimexpr\ht\sdju@body+\dp\sdju@body\relax
   \repeat
-  \ifvoid\sdju@body\else
-    \setbox\sdju@piece=\box\sdju@body
-    \sdju@framepiece
-  \fi
-}
+  % 末片：最小高度在本页放不下时只排到页底，不把空白带到下一页。
+  \ifdim\sdju@total>\sdju@available \sdju@total=\sdju@available\fi
+  \setbox\sdju@piece=\vbox to\sdju@total{\unvbox\sdju@body\vfil}%
+  \ifsdju@join\sdju@drawpiece{0}{0}{\sdju@total}\else
+    \sdju@drawpiece{1}{0}{\sdju@total}\fi
+  \nobreak
+  \global\sdju@pendingtrue
+  \global\let\sdju@lastlabel\sdju@label
+}{}
+\AddToHook{para/before}{\sdju@flush}
+\AddToHook{cmd/newpage/before}{\sdju@flush}
+\AddToHook{cmd/clearpage/before}{\sdju@flush}
+\AddToHook{enddocument}{\sdju@flush}
+% 进度表、考核组成员表：与上下栏目共用框线，列宽按原件单元格宽度给出。
+\AddToHook{env/longtable/before}{\sdju@flush\nointerlineskip\kern-\arrayrulewidth}
+\AddToHook{env/longtable/begin}{%
+  \setlength\tabcolsep{\sdju@cellpad}%
+  \setlength\LTleft{0pt plus 1fill minus 1fill}\setlength\LTright{\LTleft}%
+  \sdju@formfont\sdju@signlinefalse
+  \edef\arraystretch{\fpeval{\sdju@rowmin/\baselineskip}}}
+\AddToHook{env/longtable/after}{\nointerlineskip\kern-\arrayrulewidth}
 \ExplSyntaxOn
 \seq_new:N \l__sdju_ws_seq
 \tl_new:N \l__sdju_ws_tl
@@ -176,9 +302,23 @@
 % 校名图样取自本模板的 Word 原件。
 \NewDocumentCommand\CoverLogo{}{%
   \par\centering\includegraphics[width=299bp]{sdju-wordmark.jpg}\par}
+% 原件封面标题：黑体一号，基线在校名图样下方 \sdju@titlebase 处。
 \NewDocumentCommand\CoverTitle{m}{%
-  {\heiti\sdjufont{\sdju@coversize}{32}\TitleText{#1}}\par}
-\NewDocumentCommand\CoverField{mm}{\rule{0pt}{\sdju@fieldheight}#1 & #2\\\cline{2-2}}
+  \par\nointerlineskip
+  \vbox to\sdju@titlebase{\vss\hbox to\linewidth{\hss\heiti\sdjufont{\sdju@coversize}{32}#1\hss}}%
+  \par}
+% 原件封面栏名：楷体小三号，在 2520 twips 宽的单元格中分散对齐。
+\NewDocumentCommand\CoverField{mm}{%
+  \rule{0pt}{\sdju@fieldheight}\hbox to\linewidth{\sdju@distribute{#1}} & #2\\\cline{2-2}}
+\ExplSyntaxOn
+% 分散对齐：逐字之间加等宽的弹性空白。
+\cs_new_protected:Npn \sdju@distribute #1
+  {
+    \bool_set_true:N \l_tmpa_bool
+    \tl_map_inline:nn {#1}
+      { \bool_if:NTF \l_tmpa_bool { \bool_set_false:N \l_tmpa_bool } { \hfil } ##1 }
+  }
+\ExplSyntaxOff
 
 % 导言区基本信息命令。
 \author{}
@@ -217,34 +357,36 @@
   \centering
   \vspace*{\dimexpr13mm-12bp\relax}
   \CoverLogo
-  \vspace{1mm}
   \CoverTitle{硕士研究生学位论文开题报告}
-  \vspace{29.25mm}
+  \vspace{\sdju@fieldskip}
   \begin{coverfields}
-  \CoverField{论 文 题 目}{\parbox[b]{\linewidth}{\centering\sdju@covertitle}}
+  \CoverField{论文题目}{\parbox[b]{\linewidth}{\centering\sdju@covertitle}}
   \CoverField{类别（领域）}{\sdju@degreefield}
-  \CoverField{研 究 方 向}{\sdju@researchdirection}
-  \CoverField{校 内 导 师}{\sdju@supervisor}
+  \CoverField{研究方向}{\sdju@researchdirection}
+  \CoverField{校内导师}{\sdju@supervisor}
   \CoverField{企业导师及单位}{\sdju@companymentor}
-  \CoverField{学\qquad 号}{\sdju@studentid}
-  \CoverField{姓\qquad 名}{\@author}
-  \CoverField{学\qquad 院}{\sdju@school}
+  \CoverField{学号}{\sdju@studentid}
+  \CoverField{姓名}{\@author}
+  \CoverField{学院}{\sdju@school}
   \CoverField{论文起止年限}{\sdju@thesisperiod}
   \CoverField{申请开题日期}{\sdju@proposaldate}
   \end{coverfields}
   \vfill
-  {\sdjufont{15}{21}上海电机学院研究生处\par}
+  {\songti\bfseries\sdjufont{14}{21}上海电机学院研究生处\par}
   \vspace{4mm}
   \end{titlepage}}
 
+% 原件封面栏目表：距左页边距 828 twips，栏名单元格 2520 twips（左右边距各 108 twips），
+% 填写处 4557 twips，下边框即填写线。
 \NewDocumentEnvironment{coverfields}{}{%
-  \par\centering\sdjufont{\sdju@fieldsize}{19}%
-  \begin{tabular}{@{}p{\sdju@labelwidth} >{\centering\arraybackslash}p{\sdju@fieldwidth}@{}}%
+  \par\raggedright\kaishu\sdjufont{\sdju@fieldsize}{19}%
+  \noindent\hspace*{\sdju@tw{828}}%
+  \begin{tabular}{@{}p{\sdju@tw{2304}}@{\hspace{\sdju@tw{108}}}>{\centering\arraybackslash}p{\sdju@tw{4557}}@{}}%
 }{\end{tabular}\par}
 \newcommand\sdju@coversize{26}
 \newcommand\sdju@fieldsize{15}
-\newcommand\sdju@labelwidth{44mm}
-\newcommand\sdju@fieldwidth{80mm}
+\newcommand\sdju@titlebase{9mm}
+\newcommand\sdju@fieldskip{32.75mm}
 % 学校开题报告原件封面：单行字段的基线间距为 35.5 磅。
 % 以单元格内的支柱设置行高，避免 m 列的垂直居中改变整张表的参考点。
 \newcommand\sdju@fieldheight{29.8bp}
@@ -252,6 +394,8 @@
 \RequirePackage[backend=biber,style=gb7714-2005,gbnamefmt=lowercase,
   gbpub=false,gbtype=true,url=true]{biblatex}
 \RequirePackage[hidelinks,unicode]{hyperref}
+% 参考文献也是填写内容：楷体小四号。
+\renewcommand*\bibfont{\sdju@formfont}
 \newcommand\sdju@signrole[1]{\global\@namedef{sdju@sigon@#1}{}}
 \newcommand\sdju@signdate[4]{\global\@namedef{sdju@sdate@#1}{{#2}{#3}{#4}}}
 \newcommand\sdju@signdir{signatures/}
@@ -295,13 +439,34 @@
     \ifdim#2=\z@\else\hspace{#2}\fi 年\hspace{#3}月\hspace{#4}日%
   \fi}
 
-% 角色由原件的签字位置决定，空线可供手签。
-\NewDocumentCommand\Signature{O{26mm}m}{%
+% 角色由原件的签字位置决定，空处可供手签。原件只在承诺页的签字处画下划线，
+% 表格中的“签字：”后留空白。
+\newcommand\sdju@signwidth{26mm}
+\NewDocumentCommand\Signature{O{\sdju@signwidth}m}{%
   \leavevmode\raisebox{-.8bp}[0pt][0pt]{\sdju@sign{#2}{#1}{20bp}}%
-  \rule[-1bp]{#1}{.4bp}}
+  \ifsdju@signline\rule[-1bp]{#1}{\arrayrulewidth}\else\hspace*{#1}\fi}
 \NewDocumentCommand\SignatureDate{m}{%
   \leavevmode\hbox to8.3em{\sdju@datefill{#1}{2.5em}{1.4em}{1.4em}\hss}}
 \InputIfFileExists{sdju-signatures.cfg}{}{}
+
+% 填写事项页（原件：标题楷体小二，正文楷体四号、首行缩进两字，按 15.6 磅文档网格排成 31.2 磅行距）。
+\NewDocumentEnvironment{noticepage}{m}{%
+  \clearpage\vspace*{\sdju@noticetop}%
+  {\centering\kaishu\sdjufont{18}{31.2}#1\par}%
+  \vspace{\sdju@noticeskip}%
+  \kaishu\sdjufont{14}{31.2}\parindent=2em\relax}{\par\clearpage}
+\newcommand\sdju@noticetop{22mm}
+\newcommand\sdju@noticeskip{10.4mm}
+% 承诺页（原件：楷体四号，固定行距 35 磅，右缩进 746 twips；签字行左缩进 2975 twips，
+% 签字处为 980 twips 的下划线；“日期：”距左页边距 1890 twips）。
+\NewDocumentEnvironment{promisepage}{}{%
+  \clearpage\vspace*{\sdju@promisetop}%
+  \kaishu\sdjufont{14}{35}\parindent=2em\rightskip=\sdju@tw{746}\relax}{\par\clearpage}
+\NewDocumentEnvironment{promisesignatures}{}{%
+  \par\vspace{35bp}\rightskip\z@\parindent\z@\leftskip=\sdju@tw{2975}\relax
+  \def\sdju@signwidth{\sdju@tw{980}}\def\\{\par}}{\par}
+\NewDocumentCommand\PromiseDate{m}{\par\noindent\hspace*{\dimexpr\sdju@tw{1890}-\leftskip\relax}#1\par}
+\newcommand\sdju@promisetop{17.4mm}
 
 % 原件从开题正文开始编号，意见表及评议表单独归档。
 \setlength\footskip{11bp}
