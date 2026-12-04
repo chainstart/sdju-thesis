@@ -44,7 +44,7 @@
 %   3.175 cm 页边距的版心上，两侧各伸出约 3 mm；单元格左右边距 108 twips，上下边距 0；
 %   框线 0.5 磅；开题意见左侧栏名列 679 twips；两位导师意见栏、考核组意见栏的最小行高约
 %   4835 twips；栏目标题行最小 25 磅；单元格内文字楷体小四号（填写事项：行距 1.25 倍）。
-%   签字处：“签字：”“负责人：”距单元格文字左端 2100 twips，“日期：”4200 twips。
+%   签字处的位置见下文 \sdju@setsign。
 \newcommand\sdju@tw[1]{\dimexpr#1bp/20\relax}
 \newlength\FormTableWidth   \setlength\FormTableWidth{\sdju@tw{8640}}
 \newlength\sdju@cellpad     \setlength\sdju@cellpad{\sdju@tw{108}}
@@ -64,6 +64,24 @@
 \@namedef{sdju@pretop@八、学位论文开题报告评议表}{15.6bp}
 % 进度表的内容单元格：原件最小行高 4138 twips，各阶段之间不画横线。
 \newlength\sdju@schedulemin \setlength\sdju@schedulemin{\sdju@tw{4138}}
+% 签字处（按原件测得）：
+%   开题意见（七）：“签字：”距单元格文字左端 39.2 mm，“日期：”76.3 mm（三栏一致），
+%     签字行基线距栏顶 37.4 mm，日期行在下一网格行（15.6 磅）；
+%   学院审核意见（八）：“负责人：”2100 twips，“日期：”4200 twips，负责人行基线距栏顶 34.8 mm。
+%   签字行排在栏目内容之后，内容较短时不高于上述位置。
+\newdimen\sdju@signx \newdimen\sdju@datex \newdimen\sdju@signtop
+\newlength\sdju@signpitch \setlength\sdju@signpitch{15.6bp}
+\newcommand\sdju@signdefault{\sdju@signx=\sdju@tw{2100}\sdju@datex=\sdju@tw{4200}\sdju@signtop=\z@}
+\newcommand\sdju@setsign[4]{\@namedef{sdju@sign@#1}{\sdju@signx=#2\sdju@datex=#3\sdju@signtop=#4}}
+\sdju@setsign{校内导师意见}{39.2mm}{76.3mm}{37.4mm}
+\sdju@setsign{企业导师意见}{39.2mm}{76.3mm}{37.4mm}
+\sdju@setsign{开题考核组意见}{39.2mm}{76.3mm}{\z@}
+\sdju@setsign{学院审核意见}{\sdju@tw{2100}}{\sdju@tw{4200}}{34.8mm}
+% 开题考核组意见栏（按原件测得）：首行基线距栏顶 12.0 mm，行距 18.6 磅（段前段后各 3 磅），
+%   各行缩进两字，“专家人数：”“审查结果：”与“开题报告时间：”同宽分散排列，“（同意…）”另起一行
+%   与“负责人”同列（2100 twips），“考核组组长签名：”缩进 420 twips，日期与上两栏的日期同列。
+\newlength\sdju@reviewtop   \setlength\sdju@reviewtop{12mm}
+\newlength\sdju@reviewpitch \setlength\sdju@reviewpitch{18.6bp}
 % 考核组成员表的标题行：测得约 6 mm。表格默认最小行高取此值，其余行由 \RowHeight、\FormRow 给出。
 \newlength\sdju@tablerowmin \setlength\sdju@tablerowmin{6mm}
 
@@ -83,18 +101,77 @@
 \cs_new_protected:Npn \sdju@filterbody #1#2
   {
     \tl_set:Nn \l__sdju_body_tl {#2}
-    \cs_if_exist_use:cT { sdju@filter@#1 } { }
+    % 旧写法的签字处（flushright 中的 tabular）不按原件位置重排
+    \tl_if_in:NnF \l__sdju_body_tl { \FormSignature } { \sdju@signtop = \c_zero_dim }
+    \cs_if_exist:cTF { sdju@row@#1 }
+      { \cs_if_exist_use:c { sdju@filter@#1 } }
+      { \__sdju_headings: }
     \tl_set_eq:NN \sdju@filtered \l__sdju_body_tl
   }
 \cs_new:Npn \sdju@filtered { }
+% 正文小标题加粗：单独成段、以“1.1”“2.3.1”或“（1）”开头、不超过 40 字且不含句读的段落。
+% 编号式小标题顶格（原件“1.1 课题来源”顶格），“（1）”式保留首行缩进；已写成 \textbf{1.1…} 的也顶格。
+\seq_new:N \l__sdju_par_seq
+\tl_new:N \l__sdju_par_tl
+\bool_new:N \l__sdju_first_bool
+\regex_const:Nn \c__sdju_num_regex { \A\s*(?:\c{noindent}\s*)?[0-9]+(?:\.[0-9]+)+ }
+\regex_const:Nn \c__sdju_item_regex { \A\s*(?:\c{noindent}\s*)?[（\(][0-9]+[）\)] }
+\regex_const:Nn \c__sdju_bfnum_regex { \A\s*(?:\c{noindent}\s*)?\c{textbf}\cB\{\s*[0-9]+(?:\.[0-9]+)+.*\cE\}\s*\Z }
+\regex_const:Nn \c__sdju_stop_regex { [。，；！？]|\c{begin}|\c{item}|\c{cite}|\c{supercite} }
+\cs_new_protected:Npn \__sdju_headings:
+  {
+    \seq_set_split_keep_spaces:NnV \l__sdju_par_seq { \par } \l__sdju_body_tl
+    \tl_clear:N \l__sdju_body_tl
+    \bool_set_true:N \l__sdju_first_bool
+    \seq_map_inline:Nn \l__sdju_par_seq
+      {
+        \bool_if:NTF \l__sdju_first_bool
+          { \bool_set_false:N \l__sdju_first_bool }
+          { \tl_put_right:Nn \l__sdju_body_tl { \par } }
+        \__sdju_heading:n {##1}
+        \tl_put_right:NV \l__sdju_body_tl \l__sdju_par_tl
+      }
+  }
+\cs_new_protected:Npn \__sdju_heading:n #1
+  {
+    \tl_set:Nn \l__sdju_par_tl {#1}
+    \bool_set_false:N \l_tmpa_bool
+    \int_compare:nNnT { \tl_count:n {#1} } < { 48 }
+      { \regex_match:NVF \c__sdju_stop_regex \l__sdju_par_tl { \bool_set_true:N \l_tmpa_bool } }
+    \bool_if:NTF \l_tmpa_bool
+      {
+        \regex_match:NVTF \c__sdju_bfnum_regex \l__sdju_par_tl
+          { \regex_replace_once:nnN { \A\s*(?:\c{noindent}\s*)? } { \c{noindent} } \l__sdju_par_tl }
+          {
+            \regex_match:NVTF \c__sdju_num_regex \l__sdju_par_tl
+              {
+                \regex_replace_once:nnN { \A\s*(?:\c{noindent}\s*)? } { } \l__sdju_par_tl
+                \tl_set:Ne \l__sdju_par_tl { \exp_not:N \noindent { \exp_not:N \bfseries \exp_not:V \l__sdju_par_tl } }
+              }
+              {
+                \regex_match:NVT \c__sdju_item_regex \l__sdju_par_tl
+                  { \tl_set:Ne \l__sdju_par_tl { { \exp_not:N \bfseries \exp_not:V \l__sdju_par_tl } } }
+              }
+          }
+      }
+      { }
+  }
+\cs_generate_variant:Nn \regex_match:NnTF { NV }
+\cs_generate_variant:Nn \regex_match:NnT { NV }
+\cs_generate_variant:Nn \regex_match:NnF { NV }
 \cs_new_protected:cpn { sdju@filter@开题考核组意见 }
   {
-    \tl_replace_once:Nnn \l__sdju_body_tl { 专家人数： }
-      { 专家\hspace{.5em}人\hspace{.5em}数\hspace{.5em}： }
-    \tl_replace_once:Nnn \l__sdju_body_tl { 审查结果： }
-      { 审\hspace{.5em}查\hspace{.5em}结\hspace{.5em}果\hspace{.5em}： }
+    \tl_put_left:Nn \l__sdju_body_tl { \sdju@reviewsetup }
+    \tl_replace_once:Nnn \l__sdju_body_tl { 专家人数： } { \sdju@spread{专家人数：} }
+    \tl_if_in:NnTF \l__sdju_body_tl { \quad }
+      { \tl_replace_once:Nnn \l__sdju_body_tl { 审查结果： } { \sdju@reviewline } }
+      { \tl_replace_once:Nnn \l__sdju_body_tl { 审查结果： } { \sdju@spread{审查结果：} } }
+    \tl_replace_all:Nnn \l__sdju_body_tl { \,不通过 } { \hspace{1em}不\hspace{.5em}通\hspace{.5em}过 }
+    \tl_replace_all:Nnn \l__sdju_body_tl { \,通过 } { \hspace{1em}通\hspace{.5em}过 }
+    \tl_replace_once:Nnn \l__sdju_body_tl { （同意 }
+      { \par\noindent\hspace*{\sdju@tw{2100}}（同意 }
     \tl_replace_once:Nnn \l__sdju_body_tl { 考核组组长签名： }
-      { \hspace*{2em}考核组组长签名： }
+      { \hspace*{\sdju@tw{420}}考核组组长签名： }
   }
 \ExplSyntaxOff
 
@@ -116,7 +193,11 @@
 \NewDocumentCommand\VerticalLabel{m}{%
   \vbox{\hsize=\dimexpr\sdju@labelcolumn-\arrayrulewidth\relax
     \sdju@formfont\bfseries\centering\let\\\par\noindent#1\par}}
-\NewDocumentCommand\FormCheckBox{}{\ensuremath{\square}}
+% 原件的选择框：约一字宽的方框（楷体“□”在部分字体中过小，改为按字号画出）。
+\NewDocumentCommand\FormCheckBox{}{\leavevmode\raisebox{-.1em}{\hbox{%
+  \vrule width\arrayrulewidth
+  \vbox to.8em{\hrule width.8em height\arrayrulewidth\vss\hrule height\arrayrulewidth}%
+  \vrule width\arrayrulewidth}}}
 % 单元格内的横线：把上一段与下一段分成原件中的两行。
 \NewDocumentCommand\FormRule{}{\par
   \kern\dimexpr\baselineskip-\sdju@firstbase-\prevdepth\relax
@@ -124,13 +205,29 @@
     \vrule width\dimexpr\linewidth+2\sdju@cellpad\relax height\arrayrulewidth\hss}%
   \prevdepth=\dimexpr\baselineskip-\sdju@firstbase\relax}
 % 签字两行：#1 “签字：…”或“负责人：…”，#2 “日期：…”，按原件位置缩进。
-\NewDocumentCommand\FormSignature{mm}{\par
-  {\raggedright\parindent\z@
-   \noindent\hspace*{\sdju@signindent}#1\par
-   \noindent\hspace*{\sdju@dateindent}#2\par}}
+% 在开题意见、学院审核意见栏中由栏目统一排到原件位置（见 \sdju@cellbox）。
+\newbox\sdju@signbox
+\newbox\sdju@cellbody
+\newif\ifsdju@signdefer
+\newbox\sdju@datebox
+\NewDocumentCommand\FormSignature{mm}{%
+  \setbox\@tempboxa\hbox{\hspace*{\sdju@signx}#1}%
+  \setbox\sdju@datebox\hbox{\hspace*{\sdju@datex}#2}%
+  \global\setbox\sdju@signbox\vtop{\copy\@tempboxa\nointerlineskip
+    \kern\dimexpr\sdju@signpitch-\dp\@tempboxa-\ht\sdju@datebox\relax
+    \box\sdju@datebox}%
+  \ifsdju@signdefer\else\par\noindent\box\sdju@signbox\par\fi}
 % 同一行中把日期排到原件的日期位置。
 \NewDocumentCommand\FormDate{m}{%
-  \hfill\makebox[\dimexpr\linewidth-\sdju@dateindent\relax][l]{#1}}
+  \hfill\makebox[\dimexpr\linewidth-\sdju@datex\relax][l]{#1}}
+% 开题考核组意见栏的排法。
+\newcommand\sdju@reviewsetup{%
+  \baselineskip=\sdju@reviewpitch
+  \kern\dimexpr\sdju@reviewtop-\sdju@reviewpitch+\prevdepth\relax}
+\newcommand\sdju@spread[1]{\leavevmode\hbox to7em{\sdju@distribute{#1}}}
+% “审查结果：”后的第一个选项排在标签后半字处，第二个选项与日期同列。
+\long\def\sdju@reviewline#1\quad{\sdju@spread{审查结果：}%
+  \hspace{.5em}\hbox to\dimexpr\sdju@datex-9.5em\relax{#1\hss}}
 
 % ------------------------------------------------------------------
 % 表格行的排法。每个栏目（\FormHeading 标题行、formbox 内容行）排成一个整宽的框，
@@ -178,15 +275,27 @@
 % 单元格内容：首行基线距上框线 \sdju@firstbase，末行下方留出与首行对称的空白。
 \newcommand\sdju@cellbox[2]{% #1 宽度，#2 内容
   \vbox{\hsize=#1\linewidth=\hsize\columnwidth=\hsize
-    \sdju@formfont\sdju@signlinefalse
+    \sdju@formfont\sdju@signlinefalse\def\sdju@dategaps{{3em}{1.5em}{1.5em}}%
     % 单元格比版心窄，不能断开的西文长词（如 SWE-agent[12]）可能顶出栏框：
     % 允许个别行适当放宽字距后再断行，只作用于原本排不下的段落。
     \emergencystretch=3em
-    \prevdepth=\dimexpr\baselineskip-\sdju@firstbase\relax
-    #2\par
-    \ifdim\prevdepth>-1000pt
-      \kern\dimexpr\baselineskip-\sdju@firstbase-\prevdepth\relax
-    \else\kern\dimexpr\baselineskip-\sdju@firstbase\relax\fi}}
+    \global\setbox\sdju@signbox\box\voidb@x
+    \ifdim\sdju@signtop>\z@ \sdju@signdefertrue\let\vfill\relax\def\flushright{}\def\endflushright{}\fi
+    \setbox\sdju@cellbody\vbox{%
+      \prevdepth=\dimexpr\baselineskip-\sdju@firstbase\relax
+      #2\par
+      \ifdim\prevdepth>-1000pt
+        \kern\dimexpr\baselineskip-\sdju@firstbase-\prevdepth\relax
+      \else\kern\dimexpr\baselineskip-\sdju@firstbase\relax\fi}%
+    \dimen@=\dimexpr\ht\sdju@cellbody+\dp\sdju@cellbody\relax
+    \unvbox\sdju@cellbody
+    \ifvoid\sdju@signbox\else
+      \dimen@=\dimexpr\sdju@signtop-\dimen@-\ht\sdju@signbox\relax
+      \ifdim\dimen@<\dimexpr\sdju@firstbase-\ht\sdju@signbox\relax
+        \dimen@=\dimexpr\sdju@firstbase-\ht\sdju@signbox\relax\fi
+      \kern\dimen@\box\sdju@signbox
+      \kern\dimexpr\baselineskip-\sdju@firstbase\relax
+    \fi}}
 \newcommand\sdju@firstrow{%
   \prevdepth=\dimexpr\baselineskip-\sdju@firstbase-(\sdju@rowmin-\baselineskip)/2\relax
   \sdju@firstpar\par
@@ -222,7 +331,8 @@
   \sdju@total=#1\relax
   \ifcsname sdju@row@#2\endcsname
     \sdju@keeptrue
-    \ifdim\sdju@total<\csname sdju@row@#2\endcsname \sdju@total=\csname sdju@row@#2\endcsname\fi
+    % 原件行高以类文件为准，不取源码中给的最小高度
+    \sdju@total=\csname sdju@row@#2\endcsname\relax
   \fi
   \ifx\sdju@vlabel\@empty\else\sdju@keeptrue\fi
   \ifsdju@pending\ifx\sdju@vlabel\@empty\ifx\sdju@label\@empty\else
@@ -234,6 +344,8 @@
     \ifdim\sdju@total<\dimexpr\ht\sdju@piece+\dp\sdju@piece+4bp\relax
       \sdju@total=\dimexpr\ht\sdju@piece+\dp\sdju@piece+4bp\relax\fi
   \fi
+  \sdju@signdefault
+  \ifcsname sdju@sign@#2\endcsname\csname sdju@sign@#2\endcsname\fi
   \sdju@filterbody{#2}{#4}%
   \ifcsname sdju@first@#2\endcsname
     \expandafter\sdju@splitfirst\sdju@filtered\par\sdju@nil
@@ -357,10 +469,17 @@
 % 原件封面栏名：楷体小三号，在 2520 twips 宽的单元格中分散对齐。
 % #1 填写内容的首行缩进（twips）。原件填写处右缩进 -884 twips，文字可伸出填写线；
 % 换行后从单元格左端起排，多行时末行落在填写线上。
-\NewDocumentCommand\CoverField{O{1050}mm}{%
-  \rule{0pt}{\sdju@fieldheight}\hbox to\linewidth{\sdju@distribute{#2}} &
-  \hspace*{\sdju@tw{108}}\rlap{\parbox[b]{\dimexpr\linewidth+\sdju@tw{\numexpr884-108\relax}\relax}{%
-    \raggedright\hspace*{\sdju@tw{#1}}#3}}\\\cline{2-2}}
+% 填写内容在填写线上左右居中；换行时各行居中，栏名与内容上下居中（用户 2026-12-04）。
+% 可选参数为 up 时（题目一行），多行内容向上伸展，不推动下面各行（原件题目上方留有空白）。
+\newbox\sdju@coverbox
+\NewDocumentCommand\CoverField{O{}mm}{%
+  \global\setbox\sdju@coverbox\hbox{\parbox[b]{\sdju@tw{4557}}{\centering #3}}%
+  \dimen@=\dimexpr\ht\sdju@coverbox-\ht\strutbox\relax
+  \ifdim\dimen@<\z@\dimen@=\z@\fi
+  \def\@tempa{#1}\def\@tempb{up}\ifx\@tempa\@tempb\dimen@=\z@\fi
+  \rule{0pt}{\dimexpr\sdju@fieldheight+\dimen@\relax}%
+  \raisebox{\dimexpr(\ht\sdju@coverbox-\ht\strutbox)/2\relax}{\hbox to\linewidth{\sdju@distribute{#2}}} &
+  \box\sdju@coverbox\\\cline{2-2}}
 \ExplSyntaxOn
 % 分散对齐：逐字之间加等宽的弹性空白。
 \cs_new_protected:Npn \sdju@distribute #1
@@ -396,15 +515,14 @@
   \ifx\sdju@proposaldatesrc\@empty\hspace*{3em}年\hspace{2em}月\hspace{2em}日\else\sdju@proposaldatesrc\fi}
 
 % 封面题目：楷体，靠左，首行缩进 300 twips；按词界换行（见 \TitleText）。
-\newcommand\sdju@covertitle{%
-  \sdju@wordsplit{\@title}{\dimexpr\linewidth-\sdju@tw{300}\relax}{\linewidth}%
-  \sdju@ifws{\setbox\z@\hbox{\@title}%
-    \ifdim\wd\z@>\dimexpr\linewidth-\sdju@tw{300}\relax\sdju@wsA\\\sdju@wsB\else\@title\fi}%
-    {\@title}}
+\newcommand\sdju@covertitle{\TitleText{\@title}}
+% 导师与单位一行排不下时，在逗号后换行（两行在填写线上居中）。
 \newcommand\sdju@companymentor{%
   \sdju@companysupervisor
   \ifx\sdju@companysupervisorunit\@empty\else
-    \ifx\sdju@companysupervisor\@empty\else，\fi
+    \ifx\sdju@companysupervisor\@empty\else，%
+      \setbox\z@\hbox{\sdju@companysupervisor，\sdju@companysupervisorunit}%
+      \ifdim\wd\z@>\linewidth\\\fi\fi
     \sdju@companysupervisorunit
   \fi}
 
@@ -416,16 +534,16 @@
   \CoverTitle{硕士研究生学位论文开题报告}
   \vspace{\sdju@fieldskip}
   \begin{coverfields}
-  \CoverField[300]{论文题目}{\sdju@covertitle}
-  \CoverField[600]{类别（领域）}{\sdju@degreefield}
-  \CoverField[600]{研究方向}{\sdju@researchdirection}
+  \CoverField[up]{论文题目}{\sdju@covertitle}
+  \CoverField{类别（领域）}{\sdju@degreefield}
+  \CoverField{研究方向}{\sdju@researchdirection}
   \CoverField{校内导师}{\sdju@supervisor}
   \CoverField{企业导师及单位}{\sdju@companymentor}
   \CoverField{学号}{\sdju@studentid}
   \CoverField{姓名}{\@author}
   \CoverField{学院}{\sdju@school}
   \CoverField{论文起止年限}{\sdju@thesisperiod}
-  \CoverField[0]{申请开题日期}{\sdju@proposaldate}
+  \CoverField{申请开题日期}{\sdju@proposaldate}
   \end{coverfields}
   \vfill
   {\songti\bfseries\sdjufont{14}{21}上海电机学院研究生处\par}
@@ -433,12 +551,11 @@
   \end{titlepage}}
 
 % 原件封面栏目表：距左页边距 828 twips，栏名单元格 2520 twips（左右边距各 108 twips），
-% 填写处 4557 twips，下边框即填写线。填写内容楷体小三、靠左，首行缩进按原件各行
-% （题目 300，类别、研究方向 600，日期 0，其余 1050 twips）。
+% 填写处 4557 twips，下边框即填写线。填写内容楷体小三。
 \NewDocumentEnvironment{coverfields}{}{%
   \par\raggedright\kaishu\sdjufont{\sdju@fieldsize}{19}%
   \noindent\hspace*{\sdju@tw{828}}%
-  \begin{tabular}{@{}p{\sdju@tw{2304}}@{\hspace{\sdju@tw{108}}}>{\raggedright\arraybackslash}p{\sdju@tw{4557}}@{}}%
+  \begin{tabular}{@{}p{\sdju@tw{2304}}@{\hspace{\sdju@tw{108}}}p{\sdju@tw{4557}}@{}}%
 }{\end{tabular}\par}
 \newcommand\sdju@coversize{26}
 \newcommand\sdju@fieldsize{15}
@@ -502,8 +619,12 @@
 \NewDocumentCommand\Signature{O{\sdju@signwidth}m}{%
   \leavevmode\raisebox{-.8bp}[0pt][0pt]{\sdju@sign{#2}{#1}{20bp}}%
   \ifsdju@signline\rule[-1bp]{#1}{\arrayrulewidth}\else\hspace*{#1}\fi}
+% 年、月、日前的空白：承诺页按原模板；开题意见、评议表按原件测得（3、1.5、1.5 字）。
+\newcommand\sdju@dategaps{{2.5em}{1.4em}{1.4em}}
 \NewDocumentCommand\SignatureDate{m}{%
-  \leavevmode\hbox to8.3em{\sdju@datefill{#1}{2.5em}{1.4em}{1.4em}\hss}}
+  \leavevmode\expandafter\sdju@signaturedate\sdju@dategaps{#1}}
+\newcommand\sdju@signaturedate[4]{%
+  \hbox to\dimexpr#1+#2+#3+3em\relax{\sdju@datefill{#4}{#1}{#2}{#3}\hss}}
 \InputIfFileExists{sdju-signatures.cfg}{}{}
 
 % 填写事项页（原件：标题楷体小二，正文楷体四号、首行缩进两字，按 15.6 磅文档网格排成 31.2 磅行距）。
