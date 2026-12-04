@@ -222,9 +222,15 @@
   \vrule width\arrayrulewidth
   \vbox to.8em{\hrule width.8em height\arrayrulewidth\vss\hrule height\arrayrulewidth}%
   \vrule width\arrayrulewidth}}}
+% 末行下方的空白：与首行上方对称；末项深度较大（如居中的 minipage 图）时不得为负，
+% 否则末项会伸出单元格、压到下一栏。
+\newcommand\sdju@bottomkern{%
+  \@tempdima=\dimexpr\baselineskip-\sdju@firstbase-\prevdepth\relax
+  \ifdim\@tempdima<2bp \@tempdima=2bp\fi
+  \kern\@tempdima}
 % 单元格内的横线：把上一段与下一段分成原件中的两行。
 \NewDocumentCommand\FormRule{}{\par
-  \kern\dimexpr\baselineskip-\sdju@firstbase-\prevdepth\relax
+  \sdju@bottomkern
   \nointerlineskip\hbox to\linewidth{\kern-\sdju@cellpad
     \vrule width\dimexpr\linewidth+2\sdju@cellpad\relax height\arrayrulewidth\hss}%
   \prevdepth=\dimexpr\baselineskip-\sdju@firstbase\relax}
@@ -315,7 +321,7 @@
       \prevdepth=\dimexpr\baselineskip-\sdju@firstbase\relax
       #2\par
       \ifdim\prevdepth>-1000pt
-        \kern\dimexpr\baselineskip-\sdju@firstbase-\prevdepth\relax
+        \sdju@bottomkern
       \else\kern\dimexpr\baselineskip-\sdju@firstbase\relax\fi}%
     \dimen@=\dimexpr\ht\sdju@cellbody+\dp\sdju@cellbody\relax
     \unvbox\sdju@cellbody
@@ -396,9 +402,10 @@
       \sdju@flush\newpage\sdju@joinfalse\sdju@getavailable\fi
   \fi
   \ifsdju@join\global\sdju@pendingfalse\else\sdju@flush\fi
-  \splittopskip=\sdju@firstbase\splitmaxdepth=\maxdepth\vbadness=10000
+  % 跨页拆分时末行深度不超过预留的底部空白（4.5 bp），深度大的盒子不会伸出页底框线
+  \splittopskip=\sdju@firstbase\splitmaxdepth=4.5bp\vbadness=10000
   \loop\ifdim\dimexpr\ht\sdju@body+\dp\sdju@body\relax>\sdju@available
-    \setbox\sdju@piece=\vsplit\sdju@body to\dimexpr\sdju@available-4.5bp\relax
+    \setbox\sdju@piece=\vsplit\sdju@body to\dimexpr\sdju@available-\splitmaxdepth\relax
     \ifsdju@join\sdju@drawpiece{0}{1}{\sdju@available}\else
       \sdju@drawpiece{1}{1}{\sdju@available}\fi
     \sdju@joinfalse
