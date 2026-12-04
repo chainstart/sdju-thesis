@@ -162,17 +162,41 @@
 \cs_new_protected:cpn { sdju@filter@开题考核组意见 }
   {
     \tl_put_left:Nn \l__sdju_body_tl { \sdju@reviewsetup }
+    % 人数未填时照原件印出“人”（原件在冒号后约四字处）
+    \tl_replace_once:Nnn \l__sdju_body_tl { 专家人数：\par } { 专家人数：\hspace*{4em}人\par }
     \tl_replace_once:Nnn \l__sdju_body_tl { 专家人数： } { \sdju@spread{专家人数：} }
     \tl_if_in:NnTF \l__sdju_body_tl { \quad }
       { \tl_replace_once:Nnn \l__sdju_body_tl { 审查结果： } { \sdju@reviewline } }
       { \tl_replace_once:Nnn \l__sdju_body_tl { 审查结果： } { \sdju@spread{审查结果：} } }
     \tl_replace_all:Nnn \l__sdju_body_tl { \,不通过 } { \hspace{1em}不\hspace{.5em}通\hspace{.5em}过 }
     \tl_replace_all:Nnn \l__sdju_body_tl { \,通过 } { \hspace{1em}通\hspace{.5em}过 }
-    \tl_replace_once:Nnn \l__sdju_body_tl { （同意 }
-      { \par\noindent\hspace*{\sdju@tw{2100}}（同意 }
-    \tl_replace_once:Nnn \l__sdju_body_tl { 考核组组长签名： }
-      { \hspace*{\sdju@tw{420}}考核组组长签名： }
+    % 原件在“审查结果”下固定印“（同意　　人；不同意　　人）”：源码写了人数的按原件格式排，
+    % 没写的照原件印出空白（见 \sdju@reviewline）
+    \sdju@votesgivenfalse
+    \regex_extract_once:NVNT \c__sdju_votes_regex \l__sdju_body_tl \l__sdju_votes_seq
+      {
+        \sdju@votesgiventrue
+        \regex_replace_once:NnN \c__sdju_votes_regex { \c{sdju@votesmark} } \l__sdju_body_tl
+        \tl_set:Ne \l_tmpa_tl
+          { \exp_not:N \sdju@votes { \seq_item:Nn \l__sdju_votes_seq { 2 } } { \seq_item:Nn \l__sdju_votes_seq { 3 } } }
+        \tl_replace_once:NnV \l__sdju_body_tl { \sdju@votesmark } \l_tmpa_tl
+      }
+    % 组长签名行在栏底（原件在空一行后的最后一段）
+    \tl_if_in:NnTF \l__sdju_body_tl { \noindent 考核组组长签名： }
+      {
+        \tl_replace_once:Nnn \l__sdju_body_tl { \noindent 考核组组长签名： }
+          { \par\vfill\noindent\hspace*{\sdju@tw{420}}考核组组长签名： }
+      }
+      {
+        \tl_replace_once:Nnn \l__sdju_body_tl { 考核组组长签名： }
+          { \hspace*{\sdju@tw{420}}考核组组长签名： }
+      }
   }
+\seq_new:N \l__sdju_votes_seq
+\regex_const:Nn \c__sdju_votes_regex
+  { （\s*同意\s*([0-9]*)\s*人\s*[，；,;]?\s*不同意\s*([0-9]*)\s*人\s*） }
+\cs_generate_variant:Nn \regex_extract_once:NnNT { NV }
+\cs_generate_variant:Nn \tl_replace_once:Nnn { NnV }
 \ExplSyntaxOff
 
 \newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
@@ -226,8 +250,14 @@
   \kern\dimexpr\sdju@reviewtop-\sdju@reviewpitch+\prevdepth\relax}
 \newcommand\sdju@spread[1]{\leavevmode\hbox to7em{\sdju@distribute{#1}}}
 % “审查结果：”后的第一个选项排在标签后半字处，第二个选项与日期同列。
-\long\def\sdju@reviewline#1\quad{\sdju@spread{审查结果：}%
-  \hspace{.5em}\hbox to\dimexpr\sdju@datex-9.5em\relax{#1\hss}}
+\newif\ifsdju@votesgiven
+\def\sdju@votesmark{}
+\long\def\sdju@reviewline#1\quad#2\par{\sdju@spread{审查结果：}%
+  \hspace{.5em}\hbox to\dimexpr\sdju@datex-9.5em\relax{#1\hss}#2%
+  \ifsdju@votesgiven\else\sdju@votes{}{}\fi\par}
+% “（同意　　人；不同意　　人）”：另起一行，与“负责人”同列（2100 twips），人数写在两字宽的空白中。
+\newcommand\sdju@votes[2]{\par\noindent\hspace*{\sdju@tw{2100}}%
+  （\hspace{.5em}同意\hbox to2em{\hss#1\hss}人；\hspace{.5em}不同意\hbox to2em{\hss#2\hss}人\hspace{.5em}）}
 
 % ------------------------------------------------------------------
 % 表格行的排法。每个栏目（\FormHeading 标题行、formbox 内容行）排成一个整宽的框，
