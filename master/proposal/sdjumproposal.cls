@@ -64,19 +64,20 @@
 \@namedef{sdju@pretop@八、学位论文开题报告评议表}{15.6bp}
 % 进度表的内容单元格：原件最小行高 4138 twips，各阶段之间不画横线。
 \newlength\sdju@schedulemin \setlength\sdju@schedulemin{\sdju@tw{4138}}
-% 签字处（按原件测得）：
-%   开题意见（七）：“签字：”距单元格文字左端 39.2 mm，“日期：”76.3 mm（三栏一致），
-%     签字行基线距栏顶 37.4 mm，日期行在下一网格行（15.6 磅）；
-%   学院审核意见（八）：“负责人：”2100 twips，“日期：”4200 twips，负责人行基线距栏顶 34.8 mm。
+% 签字处：“日期：”与上一行的“签字：”“负责人：”左对齐（用户 2026-12-05，Word 原件中同列；
+%   LibreOffice 转出的 PDF 中错开，不作依据）：
+%   开题意见（七）：距单元格文字左端 39.2 mm，签字行基线距栏顶 37.4 mm，日期行在下一网格行（15.6 磅）；
+%     开题考核组意见栏的组长签名行中，日期与第二个选择框同列（76.3 mm）；
+%   学院审核意见（八）：2100 twips，负责人行基线距栏顶 34.8 mm。
 %   签字行排在栏目内容之后，内容较短时不高于上述位置。
 \newdimen\sdju@signx \newdimen\sdju@datex \newdimen\sdju@signtop
 \newlength\sdju@signpitch \setlength\sdju@signpitch{15.6bp}
 \newcommand\sdju@signdefault{\sdju@signx=\sdju@tw{2100}\sdju@datex=\sdju@tw{4200}\sdju@signtop=\z@}
 \newcommand\sdju@setsign[4]{\@namedef{sdju@sign@#1}{\sdju@signx=#2\sdju@datex=#3\sdju@signtop=#4}}
-\sdju@setsign{校内导师意见}{39.2mm}{76.3mm}{37.4mm}
-\sdju@setsign{企业导师意见}{39.2mm}{76.3mm}{37.4mm}
+\sdju@setsign{校内导师意见}{39.2mm}{39.2mm}{37.4mm}
+\sdju@setsign{企业导师意见}{39.2mm}{39.2mm}{37.4mm}
 \sdju@setsign{开题考核组意见}{39.2mm}{76.3mm}{\z@}
-\sdju@setsign{学院审核意见}{\sdju@tw{2100}}{\sdju@tw{4200}}{34.8mm}
+\sdju@setsign{学院审核意见}{\sdju@tw{2100}}{\sdju@tw{2100}}{34.8mm}
 % 开题考核组意见栏（按原件测得）：首行基线距栏顶 12.0 mm，行距 18.6 磅（段前段后各 3 磅），
 %   各行缩进两字，“专家人数：”“审查结果：”与“开题报告时间：”同宽分散排列，“（同意…）”另起一行
 %   与“负责人”同列（2100 twips），“考核组组长签名：”缩进 420 twips，日期与上两栏的日期同列。
@@ -89,7 +90,7 @@
 \newcommand\sdju@setrow[2]{\@namedef{sdju@row@#1}{#2}}
 \sdju@setrow{校内导师意见}{\sdju@opinionrow}
 \sdju@setrow{企业导师意见}{\sdju@opinionrow}
-\sdju@setrow{开题考核组意见}{0pt}
+\sdju@setrow{开题考核组意见}{46.1mm}% 测得；组长签名行前空一行
 \sdju@setrow{考核组对开题报告的意见}{\dimexpr\sdju@opinionrow+\sdju@rowmin\relax}
 \sdju@setrow{学院审核意见}{0pt}
 % 原件中栏目首段的特殊排法：评议表的“报告时间及地点”单独成一行（下有框线），
@@ -197,7 +198,43 @@
   { （\s*同意\s*([0-9]*)\s*人\s*[，；,;]?\s*不同意\s*([0-9]*)\s*人\s*） }
 \cs_generate_variant:Nn \regex_extract_once:NnNT { NV }
 \cs_generate_variant:Nn \tl_replace_once:Nnn { NnV }
+% 报告时间及地点一行（原件：“报告时间及地点：　年　月　日　时，　　室”，空白宽 1.25、0.5、0.5、1、3.5 字）。
+% 源码只写“报告时间及地点：”时照原件印出空白；写成“…：2026年11月28日9时，测试室”的，数值填入空白
+% （超出空白时按实际宽度）；其他写法照原样排。
+\tl_new:N \l__sdju_report_tl
+\seq_new:N \l__sdju_report_seq
+\cs_new_protected:Npn \sdju@reportline
+  {
+    \tl_set_eq:NN \l__sdju_report_tl \sdju@firstpar
+    \regex_replace_all:nnN { \c{noindent} | \s } { } \l__sdju_report_tl
+    \regex_match:nVTF { \A 报告时间及地点： \Z } \l__sdju_report_tl
+      { \sdju@reportfill { } { } { } { } { } { 室 } }
+      {
+        \regex_extract_once:nVNTF
+          { \A 报告时间及地点：([0-9]*)年([0-9]*)月([0-9]*)日([0-9]*)时[，,]?(.*?)(室?)\Z }
+          \l__sdju_report_tl \l__sdju_report_seq
+          {
+            \use:e
+              {
+                \exp_not:N \sdju@reportfill
+                  { \seq_item:Nn \l__sdju_report_seq { 2 } } { \seq_item:Nn \l__sdju_report_seq { 3 } }
+                  { \seq_item:Nn \l__sdju_report_seq { 4 } } { \seq_item:Nn \l__sdju_report_seq { 5 } }
+                  { \seq_item:Nn \l__sdju_report_seq { 6 } } { \seq_item:Nn \l__sdju_report_seq { 7 } }
+              }
+          }
+          { \sdju@firstpar }
+      }
+  }
+\cs_generate_variant:Nn \regex_match:nnTF { nV }
+\cs_generate_variant:Nn \regex_extract_once:nnNTF { nV }
 \ExplSyntaxOff
+\newcommand\sdju@slot[3][\hspace{.25em}]{%
+  \setbox\@tempboxa\hbox{\ifx\relax#3\relax\else\hspace{.25em}#3#1\fi}%
+  \ifdim\wd\@tempboxa<#2\hbox to#2{\hss\box\@tempboxa\hss}\else\box\@tempboxa\fi}
+\newcommand\sdju@reportfill[6]{%
+  \noindent 报告时间及地点：\sdju@slot{1.25em}{#1}年\sdju@slot{.5em}{#2}月\sdju@slot{.5em}{#3}日%
+  \sdju@slot{1em}{#4}时，\sdju@slot[]{3.5em}{#5}%
+  \ifx\relax#6\relax\ifx\relax#5\relax 室\fi\else#6\fi}
 
 \newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
 % 按原件单元格宽度（含左右边距、框线）给出的列：M 居中，L 居左，均垂直居中。
@@ -214,9 +251,10 @@
 \newcommand\sdju@schedpad{%
   \ifdim\sdju@rowsum<\sdju@schedulemin
     \rule{0pt}{\dimexpr\sdju@schedulemin-\sdju@rowsum\relax}\fi}
+% 竖排栏名：楷体小四加粗，单倍行距（15.6 磅网格），整体在栏内上下居中，字距不随栏高拉开。
 \NewDocumentCommand\VerticalLabel{m}{%
   \vbox{\hsize=\dimexpr\sdju@labelcolumn-\arrayrulewidth\relax
-    \sdju@formfont\bfseries\centering\let\\\par\noindent#1\par}}
+    \sdju@formfont\baselineskip=15.6bp\bfseries\centering\let\\\par\noindent#1\par}}
 % 原件的选择框：约一字宽的方框（楷体“□”在部分字体中过小，改为按字号画出）。
 \NewDocumentCommand\FormCheckBox{}{\leavevmode\raisebox{-.1em}{\hbox{%
   \vrule width\arrayrulewidth
@@ -334,7 +372,7 @@
     \fi}}
 \newcommand\sdju@firstrow{%
   \prevdepth=\dimexpr\baselineskip-\sdju@firstbase-(\sdju@rowmin-\baselineskip)/2\relax
-  \sdju@firstpar\par
+  \sdju@reportline\par
   \kern\dimexpr(\sdju@rowmin-\baselineskip)/2\relax
   \FormRule}
 \newcommand\sdju@firstbold{{\bfseries\sdju@firstpar\par}}
@@ -504,19 +542,24 @@
   \vbox to\sdju@titlebase{\vss\hbox to\linewidth{\hss\heiti\sdjufont{\sdju@coversize}{32}#1\hss}}%
   \par}
 % 原件封面栏名：楷体小三号，在 2520 twips 宽的单元格中分散对齐。
-% #1 填写内容的首行缩进（twips）。原件填写处右缩进 -884 twips，文字可伸出填写线；
-% 换行后从单元格左端起排，多行时末行落在填写线上。
-% 填写内容在填写线上左右居中；换行时各行居中，栏名与内容上下居中（用户 2026-12-04）。
-% 可选参数为 up 时（题目一行），多行内容向上伸展，不推动下面各行（原件题目上方留有空白）。
+% 填写内容排成一行，在填写线上左右居中（用户 2026-12-04、12-05）。超出填写线时先允许像原件那样
+% 向右略伸出（至多 884 twips，伸出时从填写线左端起排），仍排不下则逐级缩小字号：小三、四号、小四、五号。
+% 可选参数保留兼容，不再使用。
 \newbox\sdju@coverbox
+\newif\ifsdju@fitted
+\newcommand\sdju@coverfit[1]{%
+  \sdju@fittedfalse
+  \@for\sdju@sz:=15,14,12,10.5\do{%
+    \ifsdju@fitted\else
+      \global\setbox\sdju@coverbox\hbox{\fontsize{\sdju@sz bp}{19bp}\selectfont#1}%
+      \ifdim\wd\sdju@coverbox>\dimexpr\sdju@tw{4557}+\sdju@tw{884}\relax\else\sdju@fittedtrue\fi
+    \fi}}
 \NewDocumentCommand\CoverField{O{}mm}{%
-  \global\setbox\sdju@coverbox\hbox{\parbox[b]{\sdju@tw{4557}}{\centering #3}}%
-  \dimen@=\dimexpr\ht\sdju@coverbox-\ht\strutbox\relax
-  \ifdim\dimen@<\z@\dimen@=\z@\fi
-  \def\@tempa{#1}\def\@tempb{up}\ifx\@tempa\@tempb\dimen@=\z@\fi
-  \rule{0pt}{\dimexpr\sdju@fieldheight+\dimen@\relax}%
-  \raisebox{\dimexpr(\ht\sdju@coverbox-\ht\strutbox)/2\relax}{\hbox to\linewidth{\sdju@distribute{#2}}} &
-  \box\sdju@coverbox\\\cline{2-2}}
+  \rule{0pt}{\sdju@fieldheight}\hbox to\linewidth{\sdju@distribute{#2}} &
+  \sdju@coverfit{#3}%
+  \ifdim\wd\sdju@coverbox>\linewidth
+    \hbox to\linewidth{\box\sdju@coverbox\hss}% 伸出部分在右侧，不压栏名
+  \else\hbox to\linewidth{\hss\box\sdju@coverbox\hss}\fi\\\cline{2-2}}
 \ExplSyntaxOn
 % 分散对齐：逐字之间加等宽的弹性空白。
 \cs_new_protected:Npn \sdju@distribute #1
@@ -552,14 +595,11 @@
   \ifx\sdju@proposaldatesrc\@empty\hspace*{3em}年\hspace{2em}月\hspace{2em}日\else\sdju@proposaldatesrc\fi}
 
 % 封面题目：楷体，靠左，首行缩进 300 twips；按词界换行（见 \TitleText）。
-\newcommand\sdju@covertitle{\TitleText{\@title}}
-% 导师与单位一行排不下时，在逗号后换行（两行在填写线上居中）。
+\newcommand\sdju@covertitle{\@title}
 \newcommand\sdju@companymentor{%
   \sdju@companysupervisor
   \ifx\sdju@companysupervisorunit\@empty\else
-    \ifx\sdju@companysupervisor\@empty\else，%
-      \setbox\z@\hbox{\sdju@companysupervisor，\sdju@companysupervisorunit}%
-      \ifdim\wd\z@>\linewidth\\\fi\fi
+    \ifx\sdju@companysupervisor\@empty\else，\fi
     \sdju@companysupervisorunit
   \fi}
 
