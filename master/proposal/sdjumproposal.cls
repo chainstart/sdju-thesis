@@ -56,31 +56,39 @@
 \newlength\sdju@dateindent  \setlength\sdju@dateindent{\sdju@tw{4200}}
 \setlength\arrayrulewidth{.5bp}
 \newcommand\sdju@formfont{\kaishu\sdjufont{12}{19.5}}
+% 以下位置以学校 Word 原件在 WPS 中排出的 PDF 为依据（用户 2026-12-05）。
 % 三张表在原件中的宽度：正文 8640 twips，开题意见 8658 twips，评议表 8715 twips。
-% 评议表前原件有一个空段落（一个 15.6 磅网格行），表格比页顶低约 5.5 mm。
 \newlength\sdju@defaultwidth \setlength\sdju@defaultwidth{\sdju@tw{8640}}
 \@namedef{sdju@width@七、开题意见}{\sdju@tw{8658}}
 \@namedef{sdju@width@八、学位论文开题报告评议表}{\sdju@tw{8715}}
-\@namedef{sdju@pretop@八、学位论文开题报告评议表}{15.6bp}
+% 栏目标题行：单倍行距；最小行高按原件（一 25 磅固定，二 481、三 508 twips，其余为一行字高 7.5 mm）。
+\newlength\sdju@headmin \setlength\sdju@headmin{7.5mm}
+\@namedef{sdju@headmin@一、课题选题背景及意义}{25bp}
+\@namedef{sdju@headmin@二、国内外研究现状（文献综述）}{\sdju@tw{481}}
+\@namedef{sdju@headmin@三、课题主要研究内容}{\sdju@tw{508}}
+% 评议表考核组成员表各行（含标题行）行高 11.2 mm（含框线；表格默认行高取 10.9 mm）。
+\@namedef{sdju@tablerow@八、学位论文开题报告评议表}{10.9mm}
 % 进度表的内容单元格：原件最小行高 4138 twips，各阶段之间不画横线。
 \newlength\sdju@schedulemin \setlength\sdju@schedulemin{\sdju@tw{4138}}
-% 签字处：“日期：”与上一行的“签字：”“负责人：”左对齐（用户 2026-12-05，Word 原件中同列；
-%   LibreOffice 转出的 PDF 中错开，不作依据）：
-%   开题意见（七）：距单元格文字左端 39.2 mm，签字行基线距栏顶 37.4 mm，日期行在下一网格行（15.6 磅）；
-%     开题考核组意见栏的组长签名行中，日期与第二个选择框同列（76.3 mm）；
-%   学院审核意见（八）：2100 twips，负责人行基线距栏顶 34.8 mm。
-%   签字行排在栏目内容之后，内容较短时不高于上述位置。
-\newdimen\sdju@signx \newdimen\sdju@datex \newdimen\sdju@signtop
+% 签字处：“签字：”“负责人：”与下一行“日期：”左对齐，整块固定在栏内右下（距单元格文字左端
+%   的位置、日期行基线到栏底的距离、两行行距、“年”“月”“日”前的空白均按原件）：
+%   开题意见两位导师栏：76.2 mm，栏底上 10.5 mm，行距 15.6 磅，空白 3、1.5、1.5 字；
+%   学院审核意见：4200 twips，栏底上 1.3 mm，行距 23.5 磅，空白 4、1.5、1.5 字；
+%   开题考核组意见栏的组长签名行：日期在 4200 twips，空白 2、1.5、1.5 字。
+%   意见文字从栏顶往下排；文字长到与签字块相接时，栏目随内容增高。
+\newdimen\sdju@signx \newdimen\sdju@datex \newdimen\sdju@signbottom
 \newlength\sdju@signpitch \setlength\sdju@signpitch{15.6bp}
-\newcommand\sdju@signdefault{\sdju@signx=\sdju@tw{2100}\sdju@datex=\sdju@tw{4200}\sdju@signtop=\z@}
-\newcommand\sdju@setsign[4]{\@namedef{sdju@sign@#1}{\sdju@signx=#2\sdju@datex=#3\sdju@signtop=#4}}
-\sdju@setsign{校内导师意见}{39.2mm}{39.2mm}{37.4mm}
-\sdju@setsign{企业导师意见}{39.2mm}{39.2mm}{37.4mm}
-\sdju@setsign{开题考核组意见}{39.2mm}{76.3mm}{\z@}
-\sdju@setsign{学院审核意见}{\sdju@tw{2100}}{\sdju@tw{2100}}{34.8mm}
+\newcommand\sdju@signdefault{\sdju@signx=\sdju@tw{2100}\sdju@datex=\sdju@tw{4200}\sdju@signbottom=\z@
+  \sdju@signpitch=15.6bp\def\sdju@dategaps{{3em}{1.5em}{1.5em}}}
+\newcommand\sdju@setsign[6]{\@namedef{sdju@sign@#1}{\sdju@signx=#2\sdju@datex=#3\sdju@signbottom=#4
+  \sdju@signpitch=#5\def\sdju@dategaps{#6}}}
+\sdju@setsign{校内导师意见}{76.2mm}{76.2mm}{10.5mm}{15.6bp}{{3em}{1.5em}{1.5em}}
+\sdju@setsign{企业导师意见}{76.2mm}{76.2mm}{10.5mm}{15.6bp}{{3em}{1.5em}{1.5em}}
+\sdju@setsign{开题考核组意见}{76.2mm}{\sdju@tw{4200}}{\z@}{15.6bp}{{2em}{1.5em}{1.5em}}
+\sdju@setsign{学院审核意见}{\sdju@tw{4200}}{\sdju@tw{4200}}{1.3mm}{23.5bp}{{4em}{1.5em}{1.5em}}
 % 开题考核组意见栏（按原件测得）：首行基线距栏顶 12.0 mm，行距 18.6 磅（段前段后各 3 磅），
-%   各行缩进两字，“专家人数：”“审查结果：”与“开题报告时间：”同宽分散排列，“（同意…）”另起一行
-%   与“负责人”同列（2100 twips），“考核组组长签名：”缩进 420 twips，日期与上两栏的日期同列。
+%   各行缩进两字，“专家人数：”“审查结果：”按原件字间空格，“（同意…）”另起一行（2100 twips），
+%   第二个选择框在 76.2 mm，“考核组组长签名：”缩进 420 twips。
 \newlength\sdju@reviewtop   \setlength\sdju@reviewtop{12mm}
 \newlength\sdju@reviewpitch \setlength\sdju@reviewpitch{18.6bp}
 % 考核组成员表的标题行：测得约 6 mm。表格默认最小行高取此值，其余行由 \RowHeight、\FormRow 给出。
@@ -88,11 +96,11 @@
 
 % 栏目名对应的原件行高。这些栏目在原件中各占一整行、不跨页，排版时整栏放在同一页。
 \newcommand\sdju@setrow[2]{\@namedef{sdju@row@#1}{#2}}
-\sdju@setrow{校内导师意见}{\sdju@opinionrow}
-\sdju@setrow{企业导师意见}{\sdju@opinionrow}
+\sdju@setrow{校内导师意见}{\sdju@tw{4890}}
+\sdju@setrow{企业导师意见}{\sdju@tw{4833}}
 \sdju@setrow{开题考核组意见}{46.1mm}% 测得；组长签名行前空一行
 \sdju@setrow{考核组对开题报告的意见}{\dimexpr\sdju@opinionrow+\sdju@rowmin\relax}
-\sdju@setrow{学院审核意见}{0pt}
+\sdju@setrow{学院审核意见}{38.7mm}
 % 原件中栏目首段的特殊排法：评议表的“报告时间及地点”单独成一行（下有框线），
 % 学院审核意见的提示语加粗。
 \@namedef{sdju@first@考核组对开题报告的意见}{\sdju@firstrow}
@@ -103,7 +111,7 @@
   {
     \tl_set:Nn \l__sdju_body_tl {#2}
     % 旧写法的签字处（flushright 中的 tabular）不按原件位置重排
-    \tl_if_in:NnF \l__sdju_body_tl { \FormSignature } { \sdju@signtop = \c_zero_dim }
+    \tl_if_in:NnF \l__sdju_body_tl { \FormSignature } { \sdju@signbottom = \c_zero_dim }
     \cs_if_exist:cTF { sdju@row@#1 }
       { \cs_if_exist_use:c { sdju@filter@#1 } }
       { \__sdju_headings: }
@@ -164,8 +172,8 @@
   {
     \tl_put_left:Nn \l__sdju_body_tl { \sdju@reviewsetup }
     % 人数未填时照原件印出“人”（原件在冒号后约四字处）
-    \tl_replace_once:Nnn \l__sdju_body_tl { 专家人数：\par } { 专家人数：\hspace*{4em}人\par }
-    \tl_replace_once:Nnn \l__sdju_body_tl { 专家人数： } { \sdju@spread{专家人数：} }
+    \tl_replace_once:Nnn \l__sdju_body_tl { 专家人数：\par } { 专家人数：\hspace*{4.5em}人\par }
+    \tl_replace_once:Nnn \l__sdju_body_tl { 专家人数： } { 专家\hspace{.5em}人\hspace{.5em}数\hspace{.5em}： }
     \tl_if_in:NnTF \l__sdju_body_tl { \quad }
       { \tl_replace_once:Nnn \l__sdju_body_tl { 审查结果： } { \sdju@reviewline } }
       { \tl_replace_once:Nnn \l__sdju_body_tl { 审查结果： } { \sdju@spread{审查结果：} } }
@@ -198,7 +206,7 @@
   { （\s*同意\s*([0-9]*)\s*人\s*[，；,;]?\s*不同意\s*([0-9]*)\s*人\s*） }
 \cs_generate_variant:Nn \regex_extract_once:NnNT { NV }
 \cs_generate_variant:Nn \tl_replace_once:Nnn { NnV }
-% 报告时间及地点一行（原件：“报告时间及地点：　年　月　日　时，　　室”，空白宽 1.25、0.5、0.5、1、3.5 字）。
+% 报告时间及地点一行（原件：“报告时间及地点：　年　月　日　时，　　室”，空白宽 2.5、1、1、2、7 字）。
 % 源码只写“报告时间及地点：”时照原件印出空白；写成“…：2026年11月28日9时，测试室”的，数值填入空白
 % （超出空白时按实际宽度）；其他写法照原样排。
 \tl_new:N \l__sdju_report_tl
@@ -232,8 +240,8 @@
   \setbox\@tempboxa\hbox{\ifx\relax#3\relax\else\hspace{.25em}#3#1\fi}%
   \ifdim\wd\@tempboxa<#2\hbox to#2{\hss\box\@tempboxa\hss}\else\box\@tempboxa\fi}
 \newcommand\sdju@reportfill[6]{%
-  \noindent 报告时间及地点：\sdju@slot{1.25em}{#1}年\sdju@slot{.5em}{#2}月\sdju@slot{.5em}{#3}日%
-  \sdju@slot{1em}{#4}时，\sdju@slot[]{3.5em}{#5}%
+  \noindent 报告时间及地点：\sdju@slot{2.5em}{#1}年\sdju@slot{1em}{#2}月\sdju@slot{1em}{#3}日%
+  \sdju@slot{2em}{#4}时，\sdju@slot[]{7em}{#5}%
   \ifx\relax#6\relax\ifx\relax#5\relax 室\fi\else#6\fi}
 
 \newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
@@ -256,10 +264,10 @@
   \vbox{\hsize=\dimexpr\sdju@labelcolumn-\arrayrulewidth\relax
     \sdju@formfont\baselineskip=15.6bp\bfseries\centering\let\\\par\noindent#1\par}}
 % 原件的选择框：约一字宽的方框（楷体“□”在部分字体中过小，改为按字号画出）。
-\NewDocumentCommand\FormCheckBox{}{\leavevmode\raisebox{-.1em}{\hbox{%
+\NewDocumentCommand\FormCheckBox{}{\leavevmode\hbox to1em{\hss\raisebox{-.1em}{\hbox{%
   \vrule width\arrayrulewidth
   \vbox to.8em{\hrule width.8em height\arrayrulewidth\vss\hrule height\arrayrulewidth}%
-  \vrule width\arrayrulewidth}}}
+  \vrule width\arrayrulewidth}}\hss}}
 % 末行下方的空白：与首行上方对称；末项深度较大（如居中的 minipage 图）时不得为负，
 % 否则末项会伸出单元格、压到下一栏。
 \newcommand\sdju@bottomkern{%
@@ -281,7 +289,7 @@
 \NewDocumentCommand\FormSignature{mm}{%
   \setbox\@tempboxa\hbox{\hspace*{\sdju@signx}#1}%
   \setbox\sdju@datebox\hbox{\hspace*{\sdju@datex}#2}%
-  \global\setbox\sdju@signbox\vtop{\copy\@tempboxa\nointerlineskip
+  \global\setbox\sdju@signbox\vbox{\copy\@tempboxa\nointerlineskip
     \kern\dimexpr\sdju@signpitch-\dp\@tempboxa-\ht\sdju@datebox\relax
     \box\sdju@datebox}%
   \ifsdju@signdefer\else\par\noindent\box\sdju@signbox\par\fi}
@@ -297,7 +305,7 @@
 \newif\ifsdju@votesgiven
 \def\sdju@votesmark{}
 \long\def\sdju@reviewline#1\quad#2\par{\sdju@spread{审查结果：}%
-  \hspace{.5em}\hbox to\dimexpr\sdju@datex-9.5em\relax{#1\hss}#2%
+  \hspace{.5em}\hbox to\dimexpr\sdju@signx-9.5em\relax{#1\hss}#2%
   \ifsdju@votesgiven\else\sdju@votes{}{}\fi\par}
 % “（同意　　人；不同意　　人）”：另起一行，与“负责人”同列（2100 twips），人数写在两字宽的空白中。
 \newcommand\sdju@votes[2]{\par\noindent\hspace*{\sdju@tw{2100}}%
@@ -349,12 +357,12 @@
 % 单元格内容：首行基线距上框线 \sdju@firstbase，末行下方留出与首行对称的空白。
 \newcommand\sdju@cellbox[2]{% #1 宽度，#2 内容
   \vbox{\hsize=#1\linewidth=\hsize\columnwidth=\hsize
-    \sdju@formfont\sdju@signlinefalse\def\sdju@dategaps{{3em}{1.5em}{1.5em}}%
+    \sdju@formfont\sdju@signlinefalse
     % 单元格比版心窄，不能断开的西文长词（如 SWE-agent[12]）可能顶出栏框：
     % 允许个别行适当放宽字距后再断行，只作用于原本排不下的段落。
     \emergencystretch=3em
     \global\setbox\sdju@signbox\box\voidb@x
-    \ifdim\sdju@signtop>\z@ \sdju@signdefertrue\let\vfill\relax\def\flushright{}\def\endflushright{}\fi
+    \ifdim\sdju@signbottom>\z@ \sdju@signdefertrue\let\vfill\relax\def\flushright{}\def\endflushright{}\fi
     \setbox\sdju@cellbody\vbox{%
       \prevdepth=\dimexpr\baselineskip-\sdju@firstbase\relax
       #2\par
@@ -364,18 +372,22 @@
     \dimen@=\dimexpr\ht\sdju@cellbody+\dp\sdju@cellbody\relax
     \unvbox\sdju@cellbody
     \ifvoid\sdju@signbox\else
-      \dimen@=\dimexpr\sdju@signtop-\dimen@-\ht\sdju@signbox\relax
-      \ifdim\dimen@<\dimexpr\sdju@firstbase-\ht\sdju@signbox\relax
-        \dimen@=\dimexpr\sdju@firstbase-\ht\sdju@signbox\relax\fi
-      \kern\dimen@\box\sdju@signbox
-      \kern\dimexpr\baselineskip-\sdju@firstbase\relax
+      % 签字块排在栏底（单元格按原件行高拉开时由这里的 fill 推到底部），与正文至少隔一行
+      \kern12bp
+      \vskip\z@\@plus1fill
+      \box\sdju@signbox
+      \kern\dimexpr\sdju@signbottom-\prevdepth\relax
     \fi}}
 \newcommand\sdju@firstrow{%
   \prevdepth=\dimexpr\baselineskip-\sdju@firstbase-(\sdju@rowmin-\baselineskip)/2\relax
   \sdju@reportline\par
   \kern\dimexpr(\sdju@rowmin-\baselineskip)/2\relax
-  \FormRule}
-\newcommand\sdju@firstbold{{\bfseries\sdju@firstpar\par}}
+  \FormRule
+  % 下一段是原件印好的提示语“考核组对开题报告的意见（…）：”，单倍行距
+  \expandafter\sdju@splitfirst\sdju@rest\par\sdju@nil
+  {\baselineskip=15.6bp\sdju@firstpar\par}}
+% 学院审核意见的提示语加粗，首行基线距栏顶 12.5 bp（原件）。
+\newcommand\sdju@firstbold{\prevdepth=\dimexpr\baselineskip-12.5bp\relax{\bfseries\sdju@firstpar\par}}
 \long\def\sdju@splitfirst#1\par#2\sdju@nil{\def\sdju@firstpar{#1}\def\sdju@rest{#2}}
 
 \NewDocumentCommand\FormHeading{m}{%
@@ -384,12 +396,15 @@
   \ifcsname sdju@width@#1\endcsname
     \global\FormTableWidth=\csname sdju@width@#1\endcsname\relax
   \else\global\FormTableWidth=\sdju@defaultwidth\fi
-  \ifcsname sdju@pretop@#1\endcsname
-    \ifdim\pagetotal=\z@\vspace*{\dimexpr\csname sdju@pretop@#1\endcsname-\topskip\relax}\fi\fi
+  \ifcsname sdju@tablerow@#1\endcsname
+    \global\sdju@tablerowmin=\csname sdju@tablerow@#1\endcsname\relax
+  \else\global\sdju@tablerowmin=6mm\fi
   \setbox\sdju@body=\sdju@cellbox{\dimexpr\FormTableWidth-2\sdju@cellpad-2\arrayrulewidth\relax}
-    {\bfseries\noindent#1}%
+    {\baselineskip=15.6bp\prevdepth=2.6bp\bfseries\noindent#1}% 首行基线距上框线 13 bp
   \sdju@total=\dimexpr\ht\sdju@body+\dp\sdju@body\relax
-  \ifdim\sdju@total<\sdju@rowmin \sdju@total=\sdju@rowmin\fi
+  \ifcsname sdju@headmin@#1\endcsname
+    \dimen@=\csname sdju@headmin@#1\endcsname\relax\else\dimen@=\sdju@headmin\fi
+  \ifdim\sdju@total<\dimen@ \sdju@total=\dimen@\fi
   \sdju@flush
   \sdju@needspace{\dimexpr\sdju@total+3\baselineskip+2\arrayrulewidth\relax}%
   \setbox\sdju@piece=\vbox to\sdju@total{\vss\unvbox\sdju@body\vss}%
@@ -592,7 +607,9 @@
 \newcommand\sdju@proposaldatesrc{}
 \newcommand\proposaldate[1]{\renewcommand\sdju@proposaldatesrc{#1}}
 \newcommand\sdju@proposaldate{%
-  \ifx\sdju@proposaldatesrc\@empty\hspace*{3em}年\hspace{2em}月\hspace{2em}日\else\sdju@proposaldatesrc\fi}
+  \ifx\sdju@proposaldatesrc\@empty
+    \hbox to\linewidth{\hspace*{\dimexpr\sdju@tw{108}+3em\relax}年\hspace{2em}月\hspace{2em}日\hss}%
+  \else\sdju@proposaldatesrc\fi}
 
 % 封面题目：楷体，靠左，首行缩进 300 twips；按词界换行（见 \TitleText）。
 \newcommand\sdju@covertitle{\@title}
@@ -606,7 +623,7 @@
 \newcommand\makecover{%
   \begin{titlepage}
   \centering
-  \vspace*{\dimexpr13mm-12bp\relax}
+  \vspace*{\dimexpr10.9mm-12bp\relax}
   \CoverLogo
   \CoverTitle{硕士研究生学位论文开题报告}
   \vspace{\sdju@fieldskip}
@@ -624,7 +641,7 @@
   \end{coverfields}
   \vfill
   {\songti\bfseries\sdjufont{14}{21}上海电机学院研究生处\par}
-  \vspace{4mm}
+  \vspace{3.1mm}
   \end{titlepage}}
 
 % 原件封面栏目表：距左页边距 828 twips，栏名单元格 2520 twips（左右边距各 108 twips），
@@ -636,8 +653,8 @@
 }{\end{tabular}\par}
 \newcommand\sdju@coversize{26}
 \newcommand\sdju@fieldsize{15}
-\newcommand\sdju@titlebase{9mm}
-\newcommand\sdju@fieldskip{32.75mm}
+\newcommand\sdju@titlebase{11.6mm}
+\newcommand\sdju@fieldskip{30.55mm}
 % 学校开题报告原件封面：单行字段的基线间距为 35.5 磅。
 % 以单元格内的支柱设置行高，避免 m 列的垂直居中改变整张表的参考点。
 \newcommand\sdju@fieldheight{29.8bp}
@@ -683,12 +700,11 @@
 %   汉字与 \makebox 之间加中西文间距，使「月」「日」右移），填入日期后「年」「月」「日」的位置不变
 \newcommand\sdju@datefill[4]{%
   \sdju@getdate{#1}%
-  \ifsdju@hasdate
-    \ifdim#2=\z@ \llap{\sdju@dy}\else \hbox to#2{\hss\sdju@dy}\fi
-    年\hbox to#3{\hss\sdju@dm\hss}月\hbox to#4{\hss\sdju@dd\hss}日%
-  \else
-    \ifdim#2=\z@\else\hspace{#2}\fi 年\hspace{#3}月\hspace{#4}日%
-  \fi}
+  \ifsdju@hasdate\else\gdef\sdju@dy{}\gdef\sdju@dm{}\gdef\sdju@dd{}\fi
+  \ifdim#2=\z@ \llap{\sdju@dy}\else\sdju@dateslot{#2}{\hss\sdju@dy\hss}\fi
+  年\sdju@dateslot{#3}{\hss\sdju@dm\hss}月\sdju@dateslot{#4}{\hss\sdju@dd\hss}日}
+% 承诺页的年、月、日空白带下划线（原件），表格中不带。
+\newcommand\sdju@dateslot[2]{\ifsdju@signline\rlap{\rule[-1bp]{#1}{\arrayrulewidth}}\fi\hbox to#1{#2}}
 
 % 角色由原件的签字位置决定，空处可供手签。原件只在承诺页的签字处画下划线，
 % 表格中的“签字：”后留空白。
@@ -710,18 +726,30 @@
   {\centering\kaishu\sdjufont{18}{31.2}#1\par}%
   \vspace{\sdju@noticeskip}%
   \kaishu\sdjufont{14}{31.2}\parindent=2em\relax}{\par\clearpage}
-\newcommand\sdju@noticetop{22mm}
+\newcommand\sdju@noticetop{14.6mm}
 \newcommand\sdju@noticeskip{10.4mm}
-% 承诺页（原件：楷体四号，固定行距 35 磅，右缩进 746 twips；签字行左缩进 2975 twips，
-% 签字处为 980 twips 的下划线；“日期：”距左页边距 1890 twips）。
+% 承诺页（原件：楷体四号，固定行距 35 磅，右缩进 746 twips；签字行距左页边距 54.95 mm，
+% “研究生”与“校内导师”同宽，签字处下划线 32.1 mm；“日期：”距左页边距 66.65 mm，年、月、日前
+% 各留两字宽的下划线）。
 \NewDocumentEnvironment{promisepage}{}{%
   \clearpage\vspace*{\sdju@promisetop}%
   \kaishu\sdjufont{14}{35}\parindent=2em\rightskip=\sdju@tw{746}\relax}{\par\clearpage}
-\NewDocumentEnvironment{promisesignatures}{}{%
-  \par\vspace{35bp}\rightskip\z@\parindent\z@\leftskip=\sdju@tw{2975}\relax
-  \def\sdju@signwidth{\sdju@tw{980}}\def\\{\par}}{\par}
-\NewDocumentCommand\PromiseDate{m}{\par\noindent\hspace*{\dimexpr\sdju@tw{1890}-\leftskip\relax}#1\par}
-\newcommand\sdju@promisetop{17.4mm}
+\NewDocumentEnvironment{promisesignatures}{+b}{%
+  \par\vspace{35bp}\rightskip\z@\parindent\z@\leftskip=54.95mm\relax
+  \def\sdju@signwidth{32.1mm}\def\sdju@dategaps{{2em}{2em}{2em}}\def\\{\par}%
+  \sdju@promisefilter{#1}\sdju@filtered}{\par}
+\NewDocumentCommand\PromiseDate{m}{\par\noindent\hspace*{\dimexpr66.65mm-\leftskip\relax}#1\par}
+\newcommand\sdju@promisetop{20.8mm}
+\newcommand\sdju@fourwide[1]{\leavevmode\hbox to4em{\sdju@distribute{#1}}}
+\ExplSyntaxOn
+\cs_new_protected:Npn \sdju@promisefilter #1
+  {
+    \tl_set:Nn \l__sdju_body_tl {#1}
+    \tl_replace_once:Nnn \l__sdju_body_tl { 研\ 究\ 生（签字） } { \sdju@fourwide{研究生}（签字） }
+    \tl_replace_once:Nnn \l__sdju_body_tl { 研究生（签字） } { \sdju@fourwide{研究生}（签字） }
+    \tl_set_eq:NN \sdju@filtered \l__sdju_body_tl
+  }
+\ExplSyntaxOff
 
 % 原件从开题正文开始编号，意见表及评议表单独归档。
 \setlength\footskip{11bp}
